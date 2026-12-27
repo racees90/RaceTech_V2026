@@ -1,5 +1,9 @@
 using System;
+using System.IO;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
@@ -24,7 +28,6 @@ namespace RaceTech
         public IConfiguration Configuration { get; }
         public IWebHostEnvironment Environment { get; }
 
-        // Add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddDatabaseDeveloperPageExceptionFilter();
@@ -41,11 +44,20 @@ namespace RaceTech
                 {
                     options.UseSqlServer(connectionString);
                 }
+                else if (DatabaseConfiguration.IsPostgreSql(provider))
+                {
+                    options.UseNpgsql(connectionString);
+                }
                 else
                 {
                     options.UseSqlite(connectionString);
                 }
             });
+
+            var keysPath = DatabaseConfiguration.ResolveDataProtectionKeysPath(Configuration, Environment);
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+                .SetApplicationName("RaceTech");
 
             services.AddDefaultIdentity<IdentityUser>(options =>
                 options.SignIn.RequireConfirmedAccount = false)
@@ -55,8 +67,27 @@ namespace RaceTech
             services.AddTransient<IEmailSender, EmailSender>();
             services.Configure<AuthMessageSenderOptions>(
                 Configuration.GetSection("AuthMessageSenderOptions"));
+            services.AddScoped<LabSyncService>();
 
-            services.AddRazorPages();
+            services.AddAntiforgery(options =>
+            {
+                options.HeaderName = "RequestVerificationToken";
+            });
+
+            services.AddControllers();
+            services.AddRazorPages(options =>
+            {
+                options.Conventions.AuthorizeFolder("/Shared/Customer_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Micrometer_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Micrometer_Calibration_Data");
+                options.Conventions.AuthorizePage("/Shared/Index");
+                options.Conventions.AllowAnonymousToPage("/Index");
+                options.Conventions.AllowAnonymousToPage("/Privacy");
+                options.Conventions.AllowAnonymousToPage("/Error");
+            });
+
+            services.AddHealthChecks()
+                .AddDbContextCheck<ApplicationDbContext>();
 
             services.Configure<ForwardedHeadersOptions>(options =>
             {
@@ -65,7 +96,6 @@ namespace RaceTech
                 options.KnownProxies.Clear();
             });
 
-            // Identity configuration
             services.Configure<IdentityOptions>(options =>
             {
                 options.Password.RequireDigit = true;
@@ -87,15 +117,39 @@ namespace RaceTech
             services.ConfigureApplicationCookie(options =>
             {
                 options.Cookie.HttpOnly = true;
-                options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.ExpireTimeSpan = TimeSpan.FromHours(12);
+                options.SlidingExpiration = true;
 
                 options.LoginPath = "/Identity/Account/Login";
                 options.AccessDeniedPath = "/Identity/Account/AccessDenied";
-                options.SlidingExpiration = true;
+
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    if (IsApiRequest(context.Request))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        return Task.CompletedTask;
+                    }
+
+                    context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
+
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    if (IsApiRequest(context.Request))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return Task.CompletedTask;
+                    }
+
+                    context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
             });
         }
 
-        // Configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             app.UseForwardedHeaders();
@@ -125,9 +179,17 @@ namespace RaceTech
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapRazorPages();
+                endpoints.MapControllers();
+                endpoints.MapHealthChecks("/health");
             });
 
             DatabaseStartup.Initialize(app);
+        }
+
+        private static bool IsApiRequest(HttpRequest request)
+        {
+            return request.Path.StartsWithSegments("/api")
+                || request.Path.StartsWithSegments("/health");
         }
     }
 }

@@ -1,15 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using RaceTech.Data;
 using RaceTech.Models;
 
 namespace RaceTech.Pages.Shared.Customer_Data
 {
+    [Authorize]
     public class DetailsModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
@@ -28,7 +26,7 @@ namespace RaceTech.Pages.Shared.Customer_Data
                 return NotFound();
             }
 
-            Customer = await _context.Customer.FirstOrDefaultAsync(m => m.CustomerID == id);
+            Customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(m => m.CustomerID == id);
 
             if (Customer == null)
             {

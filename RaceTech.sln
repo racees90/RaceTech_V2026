@@ -5,6 +5,8 @@ VisualStudioVersion = 18.3.11520.95 d18.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RaceTech", "RaceTech\RaceTech.csproj", "{A21A9274-E63A-49D8-8B26-48FBDF65ACBB}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RaceTech.Tests", "RaceTech.Tests\RaceTech.Tests.csproj", "{B7C1E2D3-4F56-4789-ABCD-1234567890AB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{A21A9274-E63A-49D8-8B26-48FBDF65ACBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A21A9274-E63A-49D8-8B26-48FBDF65ACBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A21A9274-E63A-49D8-8B26-48FBDF65ACBB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7C1E2D3-4F56-4789-ABCD-1234567890AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7C1E2D3-4F56-4789-ABCD-1234567890AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7C1E2D3-4F56-4789-ABCD-1234567890AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7C1E2D3-4F56-4789-ABCD-1234567890AB}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

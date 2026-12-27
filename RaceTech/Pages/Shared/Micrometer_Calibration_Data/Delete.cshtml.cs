@@ -1,15 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using RaceTech.Data;
 using RaceTech.Models;
 
 namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
 {
+    [Authorize]
     public class DeleteModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
@@ -30,8 +28,10 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
             }
 
             Micrometer_Calibration = await _context.Micrometer_Calibration
+                .AsNoTracking()
                 .Include(m => m.Customer)
-                .Include(m => m.Micrometer).FirstOrDefaultAsync(m => m.ID == id);
+                .Include(m => m.Micrometer)
+                .FirstOrDefaultAsync(m => m.ID == id);
 
             if (Micrometer_Calibration == null)
             {

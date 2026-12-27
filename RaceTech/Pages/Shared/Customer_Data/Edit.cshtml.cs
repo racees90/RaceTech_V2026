@@ -1,16 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using RaceTech.Data;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Customer_Data
 {
+    [Authorize]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
@@ -30,7 +29,7 @@ namespace RaceTech.Pages.Shared.Customer_Data
                 return NotFound();
             }
 
-            Customer = await _context.Customer.FirstOrDefaultAsync(m => m.CustomerID == id);
+            Customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(m => m.CustomerID == id);
 
             if (Customer == null)
             {
@@ -39,8 +38,6 @@ namespace RaceTech.Pages.Shared.Customer_Data
             return Page();
         }
 
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://aka.ms/RazorPagesCRUD.
         public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)
@@ -48,7 +45,25 @@ namespace RaceTech.Pages.Shared.Customer_Data
                 return Page();
             }
 
-            _context.Attach(Customer).State = EntityState.Modified;
+            var existing = await _context.Customer.FirstOrDefaultAsync(c => c.CustomerID == Customer.CustomerID);
+            if (existing == null)
+            {
+                return NotFound();
+            }
+
+            if (!string.Equals(existing.ConcurrencyStamp, Customer.ConcurrencyStamp, System.StringComparison.Ordinal))
+            {
+                ModelState.AddModelError(string.Empty, "This customer was updated by another user. Reload the page and try again.");
+                Customer.ConcurrencyStamp = existing.ConcurrencyStamp;
+                return Page();
+            }
+
+            existing.CustomerName = Customer.CustomerName;
+            existing.CustomerAddress = Customer.CustomerAddress;
+            existing.Email = Customer.Email;
+            existing.Mobile = Customer.Mobile;
+            existing.EnrollmentCustomer = Customer.EnrollmentCustomer;
+            AuditStamp.MarkUpdated(existing, AuditStamp.ResolveUserName(User));
 
             try
             {
@@ -60,10 +75,9 @@ namespace RaceTech.Pages.Shared.Customer_Data
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+
+                ModelState.AddModelError(string.Empty, "This customer was updated by another user. Reload the page and try again.");
+                return Page();
             }
 
             return RedirectToPage("./Index");

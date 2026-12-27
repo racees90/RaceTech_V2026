@@ -42,6 +42,22 @@
         <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Customer.EnrollmentCustomer)
         </dd>
+        <dt class="col-sm-2">Created by</dt>
+        <dd class="col-sm-10 audit-meta">
+            @(string.IsNullOrWhiteSpace(Model.Customer.CreatedBy) ? "—" : Model.Customer.CreatedBy)
+            @if (Model.Customer.CreatedAtUtc != default)
+            {
+                <span> · @Model.Customer.CreatedAtUtc.ToString("u")</span>
+            }
+        </dd>
+        <dt class="col-sm-2">Updated by</dt>
+        <dd class="col-sm-10 audit-meta">
+            @(string.IsNullOrWhiteSpace(Model.Customer.UpdatedBy) ? "—" : Model.Customer.UpdatedBy)
+            @if (Model.Customer.UpdatedAtUtc != default)
+            {
+                <span> · @Model.Customer.UpdatedAtUtc.ToString("u")</span>
+            }
+        </dd>
     </dl>
 </div>
 <div>

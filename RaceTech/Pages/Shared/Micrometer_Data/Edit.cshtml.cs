@@ -1,16 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using RaceTech.Data;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Data
 {
+    [Authorize]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
@@ -30,7 +29,7 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
                 return NotFound();
             }
 
-            Micrometer = await _context.Micrometer.FirstOrDefaultAsync(m => m.MicrometerID == id);
+            Micrometer = await _context.Micrometer.AsNoTracking().FirstOrDefaultAsync(m => m.MicrometerID == id);
 
             if (Micrometer == null)
             {
@@ -39,8 +38,6 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
             return Page();
         }
 
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://aka.ms/RazorPagesCRUD.
         public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)
@@ -48,7 +45,25 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
                 return Page();
             }
 
-            _context.Attach(Micrometer).State = EntityState.Modified;
+            var existing = await _context.Micrometer.FirstOrDefaultAsync(m => m.MicrometerID == Micrometer.MicrometerID);
+            if (existing == null)
+            {
+                return NotFound();
+            }
+
+            if (!string.Equals(existing.ConcurrencyStamp, Micrometer.ConcurrencyStamp, System.StringComparison.Ordinal))
+            {
+                ModelState.AddModelError(string.Empty, "This micrometer was updated by another user. Reload the page and try again.");
+                Micrometer.ConcurrencyStamp = existing.ConcurrencyStamp;
+                return Page();
+            }
+
+            existing.Serial = Micrometer.Serial;
+            existing.Range = Micrometer.Range;
+            existing.Scale_Div = Micrometer.Scale_Div;
+            existing.CalFrecuency = Micrometer.CalFrecuency;
+            existing.EnrollmentMicrometer = Micrometer.EnrollmentMicrometer;
+            AuditStamp.MarkUpdated(existing, AuditStamp.ResolveUserName(User));
 
             try
             {
@@ -60,10 +75,9 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
                 {
                     return NotFound();
                 }
-                else
-                {
-                    throw;
-                }
+
+                ModelState.AddModelError(string.Empty, "This micrometer was updated by another user. Reload the page and try again.");
+                return Page();
             }
 
             return RedirectToPage("./Index");

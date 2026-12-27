@@ -15,20 +15,20 @@
         <form method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Micrometer_Calibration.ID" />
+            <input type="hidden" asp-for="Micrometer_Calibration.ConcurrencyStamp" />
             <div class="form-group">
                 <label asp-for="Micrometer_Calibration.CustomerID" class="control-label"></label>
-                <select asp-for="Micrometer_Calibration.CustomerID" class="form-control" asp-items="ViewBag.CustomerID"></select>
+                <select asp-for="Micrometer_Calibration.CustomerID" class="form-control" asp-items="Model.CustomerList">
+                    <option value="">-- Select Customer --</option>
+                </select>
                 <span asp-validation-for="Micrometer_Calibration.CustomerID" class="text-danger"></span>
             </div>
             <div class="form-group">
                 <label asp-for="Micrometer_Calibration.MicrometerID" class="control-label"></label>
-                <select asp-for="Micrometer_Calibration.MicrometerID" class="form-control" asp-items="ViewBag.MicrometerID"></select>
+                <select asp-for="Micrometer_Calibration.MicrometerID" class="form-control" asp-items="Model.MicrometerList">
+                    <option value="">-- Select Micrometer --</option>
+                </select>
                 <span asp-validation-for="Micrometer_Calibration.MicrometerID" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Micrometer_Calibration.CustomerName" class="control-label"></label>
-                <select asp-for="Micrometer_Calibration.CustomerName" class="form-control" asp-items="ViewBag.CustomerName"></select>
             </div>
             <div class="form-group">
                 <label asp-for="Micrometer_Calibration.DimP1" class="control-label"></label>
