@@ -1,11 +1,13 @@
 using System;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using RaceTech.Services;
 
@@ -13,33 +15,55 @@ namespace RaceTech
 {
     public class Startup
     {
-        public Startup(IConfiguration configuration)
+        public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
             Configuration = configuration;
+            Environment = environment;
         }
 
         public IConfiguration Configuration { get; }
+        public IWebHostEnvironment Environment { get; }
 
         // Add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
-            // ✔ Modern replacement for UseDatabaseErrorPage()
             services.AddDatabaseDeveloperPageExceptionFilter();
 
+            var provider = DatabaseConfiguration.GetProvider(Configuration);
+            var connectionString = DatabaseConfiguration.ResolveConnectionString(
+                Configuration,
+                Environment,
+                provider);
+
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(
-                    Configuration.GetConnectionString("DefaultConnection")));
+            {
+                if (DatabaseConfiguration.IsSqlServer(provider))
+                {
+                    options.UseSqlServer(connectionString);
+                }
+                else
+                {
+                    options.UseSqlite(connectionString);
+                }
+            });
 
             services.AddDefaultIdentity<IdentityUser>(options =>
                 options.SignIn.RequireConfirmedAccount = false)
                 .AddEntityFrameworkStores<ApplicationDbContext>()
-                .AddDefaultTokenProviders();   // <-- REQUIRED
-
+                .AddDefaultTokenProviders();
 
             services.AddTransient<IEmailSender, EmailSender>();
-            services.Configure<AuthMessageSenderOptions>(Configuration);
+            services.Configure<AuthMessageSenderOptions>(
+                Configuration.GetSection("AuthMessageSenderOptions"));
 
             services.AddRazorPages();
+
+            services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
 
             // Identity configuration
             services.Configure<IdentityOptions>(options =>
@@ -74,15 +98,27 @@ namespace RaceTech
         // Configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            // ✔ Correct for development mode
-            app.UseDeveloperExceptionPage();
+            app.UseForwardedHeaders();
 
-            app.UseHttpsRedirection();
+            if (env.IsDevelopment())
+            {
+                app.UseDeveloperExceptionPage();
+            }
+            else
+            {
+                app.UseExceptionHandler("/Error");
+                app.UseHsts();
+            }
+
+            if (DatabaseConfiguration.ShouldUseHttpsRedirection(Configuration))
+            {
+                app.UseHttpsRedirection();
+            }
+
             app.UseStaticFiles();
 
             app.UseRouting();
 
-            // Uncomment when you enable authentication
             app.UseAuthentication();
             app.UseAuthorization();
 
@@ -90,6 +126,8 @@ namespace RaceTech
             {
                 endpoints.MapRazorPages();
             });
+
+            DatabaseStartup.Initialize(app);
         }
     }
 }

@@ -18,6 +18,14 @@
     },
     "RaceTech": {
       "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "RaceTechHttps": {
+      "commandName": "Project",
       "launchBrowser": true,
       "applicationUrl": "https://localhost:5001;http://localhost:5000",
       "environmentVariables": {
@@ -26,4 +34,3 @@
     }
   }
 }
-// Application instead of development when launch in portal
