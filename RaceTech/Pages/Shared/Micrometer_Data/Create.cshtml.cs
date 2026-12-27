@@ -1,15 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using RaceTech.Data;
+using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Data
 {
+    [Authorize]
     public class CreateModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
@@ -27,8 +26,6 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
         [BindProperty]
         public Micrometer Micrometer { get; set; }
 
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://aka.ms/RazorPagesCRUD.
         public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)
@@ -36,6 +33,14 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
                 return Page();
             }
 
+            var exists = await _context.Micrometer.AnyAsync(m => m.MicrometerID == Micrometer.MicrometerID);
+            if (exists)
+            {
+                ModelState.AddModelError("Micrometer.MicrometerID", "A micrometer with this ID already exists.");
+                return Page();
+            }
+
+            AuditStamp.MarkCreated(Micrometer, AuditStamp.ResolveUserName(User));
             _context.Micrometer.Add(Micrometer);
             await _context.SaveChangesAsync().ConfigureAwait(false);
 

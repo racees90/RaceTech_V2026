@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,17 +16,43 @@ namespace RaceTech.Data
             var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
                 .CreateLogger("RaceTech.Data.DatabaseStartup");
 
-            if (db.Database.IsSqlite())
+            const int maxAttempts = 12;
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                // The checked-in EF migrations were generated for SQL Server
-                // (nvarchar/bit/datetime2, SqlServer identity annotations, and
-                // filtered indexes). EnsureCreated builds the current model on SQLite.
+                try
+                {
+                    InitializeCore(db, logger);
+                    return;
+                }
+                catch (Exception ex) when (attempt < maxAttempts && !db.Database.IsSqlite())
+                {
+                    logger.LogWarning(
+                        ex,
+                        "Database initialization attempt {Attempt} of {MaxAttempts} failed. Retrying.",
+                        attempt,
+                        maxAttempts);
+                    Thread.Sleep(TimeSpan.FromSeconds(2));
+                }
+            }
+        }
+
+        private static void InitializeCore(ApplicationDbContext db, ILogger logger)
+        {
+            if (db.Database.IsSqlite() || db.Database.IsNpgsql())
+            {
+                // Checked-in EF migrations are SQL Server-specific. SQLite and
+                // PostgreSQL create the current model, then apply additive upgrades
+                // so existing local databases pick up new audit/sync columns.
                 db.Database.EnsureCreated();
-                logger.LogInformation("SQLite database is ready.");
+                SchemaUpgrade.Apply(db);
+                logger.LogInformation(
+                    "{Provider} database is ready.",
+                    db.Database.IsSqlite() ? "SQLite" : "PostgreSQL");
                 return;
             }
 
             db.Database.Migrate();
+            SchemaUpgrade.Apply(db);
             logger.LogInformation("SQL Server migrations applied.");
         }
     }

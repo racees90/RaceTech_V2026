@@ -42,6 +42,22 @@
         <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Micrometer.EnrollmentMicrometer)
         </dd>
+        <dt class="col-sm-2">Created by</dt>
+        <dd class="col-sm-10 audit-meta">
+            @(string.IsNullOrWhiteSpace(Model.Micrometer.CreatedBy) ? "—" : Model.Micrometer.CreatedBy)
+            @if (Model.Micrometer.CreatedAtUtc != default)
+            {
+                <span> · @Model.Micrometer.CreatedAtUtc.ToString("u")</span>
+            }
+        </dd>
+        <dt class="col-sm-2">Updated by</dt>
+        <dd class="col-sm-10 audit-meta">
+            @(string.IsNullOrWhiteSpace(Model.Micrometer.UpdatedBy) ? "—" : Model.Micrometer.UpdatedBy)
+            @if (Model.Micrometer.UpdatedAtUtc != default)
+            {
+                <span> · @Model.Micrometer.UpdatedAtUtc.ToString("u")</span>
+            }
+        </dd>
     </dl>
 </div>
 <div>

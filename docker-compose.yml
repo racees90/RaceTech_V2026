@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-racetech}
+      POSTGRES_USER: ${POSTGRES_USER:-racetech}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-racetech}
+    volumes:
+      - racetech-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8085}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PORT: 8080
+      DatabaseProvider: PostgreSQL
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-racetech};Username=${POSTGRES_USER:-racetech};Password=${POSTGRES_PASSWORD:-racetech}
+      DataProtection__KeysPath: /app/keys
+    volumes:
+      - racetech-keys:/app/keys
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 25s
+
+volumes:
+  racetech-pgdata:
+  racetech-keys:

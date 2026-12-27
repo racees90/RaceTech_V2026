@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using SendGrid;
 using SendGrid.Helpers.Mail;
 using System;
+using System.Net;
 using System.Threading.Tasks;
 
 namespace RaceTech.Services
@@ -44,17 +45,17 @@ namespace RaceTech.Services
             var fromAddress = string.IsNullOrWhiteSpace(Options.SendGridUser)
                 ? "mms.racetech@outlook.com"
                 : Options.SendGridUser;
+            var safePlainText = message ?? string.Empty;
+            var safeHtml = "<p>" + WebUtility.HtmlEncode(safePlainText).Replace("\n", "<br />") + "</p>";
             var msg = new SendGridMessage()
             {
                 From = new EmailAddress("mms.racetech@outlook.com", fromAddress),
                 Subject = subject,
-                PlainTextContent = message,
-                HtmlContent = message
+                PlainTextContent = safePlainText,
+                HtmlContent = safeHtml
             };
             msg.AddTo(new EmailAddress(email));
 
-            // Disable click tracking.
-            // See https://sendgrid.com/docs/User_Guide/Settings/tracking.html
             msg.SetClickTracking(false, false);
 
             return client.SendEmailAsync(msg);

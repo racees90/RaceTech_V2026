@@ -2,7 +2,7 @@
 
 ASP.NET Core 8 Razor Pages app for customer, micrometer, and calibration records.
 
-Local development defaults to **SQLite** so the app runs on Ubuntu 24.04 and other Linux hosts. **SQL Server** remains available through configuration or environment variables.
+Local development defaults to **SQLite**. The Linux lab server deployment uses **Docker Compose + PostgreSQL 16**, shared lab data, per-user sign-in, and browser offline queueing when Wi-Fi drops.
 
 ## Prerequisites (Ubuntu 24.04)
 
@@ -20,21 +20,24 @@ dotnet --version
 
 Install the SDK from [Microsoft's .NET 8 Linux instructions](https://learn.microsoft.com/dotnet/core/install/linux-ubuntu) if you prefer the distro packages.
 
-## Clone and run locally
+## Clone and run locally with SQLite
+
+Use this on `racevm` or any Linux workstation:
 
 ```bash
 git clone https://github.com/racees90/RaceTech_V2026.git
 cd RaceTech_V2026
-git checkout cursor/linux-sqlite-ready-71a8
+git checkout cursor/linux-server-offline-sync-c1bb
 
 dotnet restore RaceTech.sln
 dotnet build RaceTech.sln
+dotnet test RaceTech.sln
 dotnet run --project RaceTech/RaceTech.csproj
 ```
 
-Open [http://localhost:5000](http://localhost:5000).
+Open [http://localhost:5000](http://localhost:5000). Register an account, then open Customers, Micrometers, and Micrometer Calibrations.
 
-On first start the app creates `RaceTech/RaceTech.db` and initializes the schema. Customer, micrometer, and calibration pages are available without SQL Server or LocalDB.
+On first start the app creates `RaceTech/RaceTech.db` and initializes the schema. Data Protection keys are stored in `RaceTech/keys`.
 
 HTTPS is optional on Linux. The default `RaceTech` launch profile uses HTTP. To use the ASP.NET Core development certificate:
 
@@ -42,6 +45,65 @@ HTTPS is optional on Linux. The default `RaceTech` launch profile uses HTTP. To 
 dotnet dev-certs https --trust
 dotnet run --project RaceTech/RaceTech.csproj --launch-profile RaceTechHttps
 ```
+
+Health check:
+
+```bash
+curl -i http://localhost:5000/health
+```
+
+## Linux server deployment with Docker Compose and PostgreSQL
+
+Install Docker Engine and the Compose plugin, then from the repository root:
+
+```bash
+cp .env.example .env
+nano .env   # set POSTGRES_PASSWORD to a strong unique value
+docker compose up -d --build
+docker compose ps
+curl -i http://127.0.0.1:8085/health
+```
+
+The app container listens on port `8080` internally and is published on host port `8085` by default (`${APP_PORT:-8085}:8080`) so it does not collide with another service on `8080`. Other machines on the lab Wi-Fi can open `http://<server-lan-ip>:8085`. Change the published port with one line in `.env`:
+
+```bash
+APP_PORT=8085
+```
+
+Compose starts:
+
+- `db`: PostgreSQL 16 Alpine with a named volume `racetech-pgdata`
+- `app`: RaceTech, waiting until PostgreSQL is healthy, with Data Protection keys in `racetech-keys`
+
+Users stay signed in across container restarts because the keys volume is persisted.
+
+### Database backup
+
+```bash
+docker compose exec -T db pg_dump -U racetech racetech > "racetech-$(date +%F).sql"
+```
+
+Restore example:
+
+```bash
+cat racetech-2026-12-27.sql | docker compose exec -T db psql -U racetech racetech
+```
+
+### Stop or update
+
+```bash
+docker compose down
+git pull
+docker compose up -d --build
+```
+
+`docker compose down` keeps the named volumes. Use `docker compose down -v` only when you intend to erase PostgreSQL data and Data Protection keys.
+
+## Offline entry and reconnect sync
+
+When a signed-in user loses Wi-Fi, Create forms for Customer, Micrometer, and Calibration store the entry in the browser's IndexedDB with a `ClientSyncId`. The status pill shows `Offline` or `Pending sync (N)`. When the server is reachable again, queued items sync automatically, or the user can click **Sync now**. Retrying the same `ClientSyncId` does not create a duplicate row.
+
+Calibrations queued offline still need a customer and micrometer that already exist on the server.
 
 ## SQL Server
 
@@ -61,40 +123,26 @@ export DatabaseProvider=SqlServer
 
 `ConnectionStrings:SqlServerConnection` in `RaceTech/appsettings.json` keeps the original LocalDB connection string.
 
-SQL Server startup applies EF Core migrations. SQLite uses `EnsureCreated()` because the checked-in migration is SQL Server-specific.
+SQL Server startup applies EF Core migrations, then adds any missing audit/sync columns. SQLite and PostgreSQL use `EnsureCreated()` plus the same additive schema upgrade because the checked-in migration is SQL Server-specific.
 
-## Docker
+## Single-container SQLite Docker
+
+The image still defaults to SQLite if you run it without Compose:
 
 ```bash
 docker build -t racetech .
-docker run --rm -p 8080:8080 racetech
+docker run --rm -p 8080:8080 -v racetech-data:/app/data -v racetech-keys:/app/keys racetech
 ```
 
 Open [http://localhost:8080](http://localhost:8080).
 
-The container listens on `PORT` (default `8080`) and stores SQLite at `/app/data/RaceTech.db`. For a persistent database:
+## PostgreSQL without Compose
 
 ```bash
-docker run --rm -p 8080:8080 -v racetech-data:/app/data racetech
+export DatabaseProvider=PostgreSQL
+export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=racetech;Username=racetech;Password=racetech'
+dotnet run --project RaceTech/RaceTech.csproj
 ```
-
-To run the container against SQL Server:
-
-```bash
-docker run --rm -p 8080:8080 \
-  -e DatabaseProvider=SqlServer \
-  -e ConnectionStrings__DefaultConnection='Server=host.docker.internal,1433;Database=RaceTech;User Id=sa;Password=Your_password123;TrustServerCertificate=True;MultipleActiveResultSets=true' \
-  racetech
-```
-
-## Render and other free container hosts
-
-1. Create a new Web Service from this repository.
-2. Use the included `Dockerfile`.
-3. Leave the start command empty so the image entrypoint runs.
-4. Render sets `PORT` automatically. The app binds to that port.
-
-SQLite on Render is ephemeral unless you attach a persistent disk and point `ConnectionStrings__DefaultConnection` at a path on that disk, for example `Data Source=/var/data/RaceTech.db`. For production, prefer SQL Server or another managed database.
 
 ## SendGrid
 

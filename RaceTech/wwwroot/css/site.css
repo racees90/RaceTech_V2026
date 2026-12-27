@@ -138,6 +138,17 @@ ul {
     line-height: 60px; /* Vertically center the text there */
     font-family: 'Nunito', sans-serif;
 }
+
+.offline-sync-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.audit-meta {
+    color: #6c757d;
+    font-size: 0.85rem;
+}
 /*Backgrounds*/
 .bg-navbar {
     background: -webkit-linear-gradient(110deg, #e9a8a6 60%, #252152 60%);

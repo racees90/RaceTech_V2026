@@ -27,21 +27,12 @@
     <table class="table">
         <thead>
             <tr>
-                <th>
-                    @Html.DisplayNameFor(model => model.Micrometer[0].Serial)
-                </th>
-                <th>
-                    @Html.DisplayNameFor(model => model.Micrometer[0].Range)
-                </th>
-                <th>
-                    @Html.DisplayNameFor(model => model.Micrometer[0].Scale_Div)
-                </th>
-                <th>
-                    @Html.DisplayNameFor(model => model.Micrometer[0].CalFrecuency)
-                </th>
-                <th>
-                    @Html.DisplayNameFor(model => model.Micrometer[0].EnrollmentMicrometer)
-                </th>
+                <th>Serial</th>
+                <th>Range</th>
+                <th>Scale Division</th>
+                <th>Calibration Frecuency Range</th>
+                <th>Enrollment date</th>
+                <th>Created by</th>
                 <th></th>
             </tr>
         </thead>
@@ -63,6 +54,9 @@
                     </td>
                     <td>
                         @Html.DisplayFor(modelItem => item.EnrollmentMicrometer)
+                    </td>
+                    <td class="audit-meta">
+                        @(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)
                     </td>
                     <td>
                         <a asp-page="./Edit" asp-route-id="@item.MicrometerID">Edit</a> |

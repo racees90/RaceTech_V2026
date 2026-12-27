@@ -38,19 +38,19 @@
 
                         <tr>
                             <th scope="row">Name:</th>
-                            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerName)</td>
+                            <td>@(Model.Micrometer_Calibration.Customer?.CustomerName ?? Model.Micrometer_Calibration.CustomerName ?? "Customer record unavailable")</td>
 
 
                         </tr>
                         <tr>
                             <th scope="row">Identification:</th>
-                            <td align="center">@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerID)</td>
+                            <td align="center">@(Model.Micrometer_Calibration.Customer?.CustomerID.ToString() ?? Model.Micrometer_Calibration.CustomerID.ToString())</td>
 
 
                         </tr>
                         <tr>
                             <th scope="row">Address:</th>
-                            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerAddress)</td>
+                            <td>@(Model.Micrometer_Calibration.Customer?.CustomerAddress ?? "—")</td>
 
 
                         </tr>
@@ -76,15 +76,15 @@
 
                     <tr>
                         <th scope="row">Identification:</th>
-                        <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.MicrometerID)</td>
+                        <td>@(Model.Micrometer_Calibration.Micrometer?.MicrometerID ?? Model.Micrometer_Calibration.MicrometerID ?? "Micrometer record unavailable")</td>
                     </tr>
                     <tr>
                         <th scope="row">Range:</th>
-                        <td align="center">@Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.Range)</td>
+                        <td align="center">@(Model.Micrometer_Calibration.Micrometer?.Range ?? "—")</td>
                     </tr>
                     <tr>
                         <th scope="row">Serial:</th>
-                        <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.Serial)</td>
+                        <td>@(Model.Micrometer_Calibration.Micrometer?.Serial ?? "—")</td>
                     </tr>
 
                 </table>

@@ -1,52 +1,53 @@
 ﻿@page
 @model RaceTech.Pages.Shared.Micrometer_Calibration_Data.DetailsModel
-@using Microsoft.AspNetCore.Html;
-@using Microsoft.AspNetCore.Http;
 
 @{
     ViewData["Title"] = "Details";
     Layout = "~/Pages/Shared/_Layout.cshtml";
+    var customer = Model.Micrometer_Calibration.Customer;
+    var micrometer = Model.Micrometer_Calibration.Micrometer;
+    var points = Model.PointStats ?? Array.Empty<RaceTech.Services.CalibrationPointStats>();
+    var nominals = new[]
+    {
+        Model.Micrometer_Calibration.DimP1,
+        Model.Micrometer_Calibration.DimP2,
+        Model.Micrometer_Calibration.DimP3,
+        Model.Micrometer_Calibration.DimP4,
+        Model.Micrometer_Calibration.DimP5
+    };
 }
-
 
 <div>
     <table class="align-content-center">
-
         <tr>
             <th><img src="~/images/racetech.gif" width="200" height="100" /></th>
             <th>
-                <h1>
-                    CERTIFICATE OF CALIBRATION
-
-                </h1>
-
-
+                <h1>CERTIFICATE OF CALIBRATION</h1>
             </th>
-
         </tr>
-
     </table>
-
-    <center>  <h4> Micrometer Calibration</h4>  </center>
-
+    <center><h4> Micrometer Calibration</h4></center>
 </div>
-
 
 <hr />
 
 <div>
-
     <dl class="row">
-
         <dt class="col-sm-2">
             @Html.DisplayNameFor(model => model.Micrometer_Calibration.CalDate)
         </dt>
         <dd class="col-sm-10">
             @Html.DisplayFor(model => model.Micrometer_Calibration.CalDate)
         </dd>
-
+        <dt class="col-sm-2">Created by</dt>
+        <dd class="col-sm-10 audit-meta">
+            @(string.IsNullOrWhiteSpace(Model.Micrometer_Calibration.CreatedBy) ? "—" : Model.Micrometer_Calibration.CreatedBy)
+        </dd>
+        <dt class="col-sm-2">Updated by</dt>
+        <dd class="col-sm-10 audit-meta">
+            @(string.IsNullOrWhiteSpace(Model.Micrometer_Calibration.UpdatedBy) ? "—" : Model.Micrometer_Calibration.UpdatedBy)
+        </dd>
     </dl>
-
 </div>
 <br />
 
@@ -56,35 +57,22 @@
             <div class="card bg-light mb-4" style="max-width: 20rem;">
                 <div class="card-header">Customer:</div>
                 <div class="card-body">
-
-
                     <table cellspacing="250">
-
                         <tr>
                             <th scope="row">Name:</th>
-                            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerName)</td>
-
-
+                            <td>@(customer?.CustomerName ?? Model.Micrometer_Calibration.CustomerName ?? "Customer record unavailable")</td>
                         </tr>
                         <tr>
                             <th scope="row">Identification:</th>
-                            <td align="center">@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerID)</td>
-
-
+                            <td align="center">@(customer?.CustomerID.ToString() ?? Model.Micrometer_Calibration.CustomerID.ToString())</td>
                         </tr>
                         <tr>
                             <th scope="row">Address:</th>
-                            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerAddress)</td>
-
-
+                            <td>@(customer?.CustomerAddress ?? "—")</td>
                         </tr>
-
                     </table>
-
                 </div>
             </div>
-
-
         </div>
 
         <br />
@@ -92,35 +80,25 @@
 
         <div class="card bg-light mb-4" style="max-width: 20rem;">
             <div class="card-header">Gage information:</div>
-
             <div class="card-body">
-
-
                 <table cellspacing="250">
-
                     <tr>
                         <th scope="row">Identification:</th>
-                        <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.MicrometerID)</td>
+                        <td>@(micrometer?.MicrometerID ?? Model.Micrometer_Calibration.MicrometerID ?? "Micrometer record unavailable")</td>
                     </tr>
                     <tr>
                         <th scope="row">Range:</th>
-                        <td align="center">@Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.Range)</td>
+                        <td align="center">@(micrometer?.Range ?? "—")</td>
                     </tr>
                     <tr>
                         <th scope="row">Serial:</th>
-                        <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.Serial)</td>
+                        <td>@(micrometer?.Serial ?? "—")</td>
                     </tr>
-
                 </table>
-
             </div>
-
         </div>
-
     </div>
-
 </div>
-
 
 <br />
 
@@ -137,416 +115,16 @@
     </thead>
     <tbody>
         <tr>
-
             <th> Standard Block</th>
             <th> Mitytoyo </th>
             <td> Mit-0123 </td>
             <td> Nist-0123 </td>
-        </tr>
-        <tr>
-            <th> </th>
-            <td>  </td>
-            <td> </td>
-            <td> </td>
-        </tr>
-        <tr>
-            <th> </th>
-            <td></td>
-            <td></td>
-            <td></td>
         </tr>
     </tbody>
 </table>
 
 <center><h4> Calibration Data Result </h4></center>
 <hr />
-
-@{
-    var unc1 = @Html.ValueFor(model => model.Micrometer_Calibration.Read1);
-    var unc2 = @Html.ValueFor(model => model.Micrometer_Calibration.Read2);
-    var unc3 = @Html.ValueFor(model => model.Micrometer_Calibration.Read3);
-
-
-
-
-    double unc_1 = Single.Parse(unc1);
-    double unc_2 = Single.Parse(unc2);
-    double unc_3 = Single.Parse(unc3);
-
-
-
-
-    var u_mean1 = (unc_1 + unc_2 + unc_3) / 3;
-    double mean1 = (double)Math.Round(u_mean1, 2);
-
-    double[] nums1 = { unc_1, unc_2, unc_3 };
-
-    double varianceValue1 = variance(nums1);
-    double stndDeviation1 = standardDeviation(varianceValue1);
-
-
-    double vr1 = (double)Math.Round(varianceValue1, 5);
-    double std1 = (double)Math.Round(stndDeviation1, 5);
-
-    double variance(double[] nums1)
-    {
-        if (nums1.Length > 1)
-        {
-
-            double avg = getAverage(nums1);
-
-            double sumofSquares = 0.0;
-
-            foreach (double num in nums1)
-            {
-
-                sumofSquares += Math.Pow((num - avg), 2.0);
-
-            }
-
-            return sumofSquares / (double)(nums1.Length - 1);
-
-        }
-
-        else { return 0.0; }
-    }
-
-
-    double standardDeviation(double variance)
-    {
-        return Math.Sqrt(variance);
-    }
-
-    double getAverage(double[] nums1)
-    {
-
-        double sum = 0;
-
-        if (nums1.Length > 1)
-        {
-            foreach (double num in nums1)
-            {
-                sum += num;
-            }
-            return sum / (double)nums1.Length;
-        }
-        else { return (double)nums1[0]; }
-    }
-
-}
-
-@{
-    var unc4 = @Html.ValueFor(model => model.Micrometer_Calibration.Read4);
-    var unc5 = @Html.ValueFor(model => model.Micrometer_Calibration.Read5);
-    var unc6 = @Html.ValueFor(model => model.Micrometer_Calibration.Read6);
-
-
-
-
-    double unc_4 = Single.Parse(unc4);
-    double unc_5 = Single.Parse(unc5);
-    double unc_6 = Single.Parse(unc6);
-
-
-
-
-    var u_mean2 = (unc_4 + unc_5 + unc_6) / 3;
-    double mean2 = (double)Math.Round(u_mean2, 2);
-
-    double[] nums2 = { unc_4, unc_5, unc_6 };
-
-    double varianceValue2 = variance2(nums2);
-    double stndDeviation2 = standardDeviation2(varianceValue2);
-
-
-    double vr2 = (double)Math.Round(varianceValue2, 5);
-    double std2 = (double)Math.Round(stndDeviation2, 5);
-
-    double variance2(double[] nums2)
-    {
-        if (nums2.Length > 1)
-        {
-
-            double avg = getAverage2(nums2);
-
-            double sumofSquares = 0.0;
-
-            foreach (double num in nums2)
-            {
-
-                sumofSquares += Math.Pow((num - avg), 2.0);
-
-            }
-
-            return sumofSquares / (double)(nums2.Length - 1);
-
-        }
-
-        else { return 0.0; }
-    }
-
-
-    double standardDeviation2(double variance2)
-    {
-        return Math.Sqrt(variance2);
-    }
-
-    double getAverage2(double[] nums2)
-    {
-
-        double sum = 0;
-
-        if (nums2.Length > 1)
-        {
-            foreach (double num in nums2)
-            {
-                sum += num;
-            }
-            return sum / (double)nums2.Length;
-        }
-        else
-        {
-            return (double)nums2[0];
-
-        }
-    }
-
-}
-
-@{
-    var unc7 = @Html.ValueFor(model => model.Micrometer_Calibration.Read7);
-    var unc8 = @Html.ValueFor(model => model.Micrometer_Calibration.Read8);
-    var unc9 = @Html.ValueFor(model => model.Micrometer_Calibration.Read9);
-
-
-
-
-    double unc_7 = Single.Parse(unc7);
-    double unc_8 = Single.Parse(unc8);
-    double unc_9 = Single.Parse(unc9);
-
-
-
-
-    var u_mean3 = (unc_7 + unc_8 + unc_9) / 3;
-    double mean3 = (double)Math.Round(u_mean3, 2);
-
-    double[] nums3 = { unc_7, unc_8, unc_9 };
-
-    double varianceValue3 = variance3(nums3);
-    double stndDeviation3 = standardDeviation3(varianceValue3);
-
-
-    double vr3 = (double)Math.Round(varianceValue3, 5);
-    double std3 = (double)Math.Round(stndDeviation3, 5);
-
-    double variance3(double[] nums3)
-    {
-        if (nums3.Length > 1)
-        {
-
-            double avg = getAverage3(nums3);
-
-            double sumofSquares = 0.0;
-
-            foreach (double num in nums3)
-            {
-
-                sumofSquares += Math.Pow((num - avg), 2.0);
-
-            }
-
-            return sumofSquares / (double)(nums3.Length - 1);
-
-        }
-
-        else { return 0.0; }
-    }
-
-
-    double standardDeviation3(double variance3)
-    {
-        return Math.Sqrt(variance3);
-    }
-
-    double getAverage3(double[] nums3)
-    {
-
-        double sum = 0;
-
-        if (nums3.Length > 1)
-        {
-            foreach (double num in nums3)
-            {
-                sum += num;
-            }
-            return sum / (double)nums3.Length;
-        }
-        else
-        {
-            return (double)nums3[0];
-
-        }
-    }
-
-}
-
-@{
-    var unc10 = @Html.ValueFor(model => model.Micrometer_Calibration.Read10);
-    var unc11 = @Html.ValueFor(model => model.Micrometer_Calibration.Read11);
-    var unc12 = @Html.ValueFor(model => model.Micrometer_Calibration.Read12);
-
-
-
-
-    double unc_10 = Single.Parse(unc10);
-    double unc_11 = Single.Parse(unc11);
-    double unc_12 = Single.Parse(unc12);
-
-
-
-
-    var u_mean4 = (unc_10 + unc_11 + unc_12) / 3;
-    double mean4 = (double)Math.Round(u_mean4, 2);
-
-    double[] nums4 = { unc_10, unc_11, unc_12 };
-
-    double varianceValue4 = variance4(nums4);
-    double stndDeviation4 = standardDeviation4(varianceValue4);
-
-
-    double vr4 = (double)Math.Round(varianceValue4, 5);
-    double std4 = (double)Math.Round(stndDeviation4, 5);
-
-    double variance4(double[] nums4)
-    {
-        if (nums4.Length > 1)
-        {
-
-            double avg = getAverage4(nums4);
-
-            double sumofSquares = 0.0;
-
-            foreach (double num in nums4)
-            {
-
-                sumofSquares += Math.Pow((num - avg), 2.0);
-
-            }
-
-            return sumofSquares / (double)(nums4.Length - 1);
-
-        }
-
-        else { return 0.0; }
-    }
-
-
-    double standardDeviation4(double variance4)
-    {
-        return Math.Sqrt(variance4);
-    }
-
-    double getAverage4(double[] nums4)
-    {
-
-        double sum = 0;
-
-        if (nums4.Length > 1)
-        {
-            foreach (double num in nums4)
-            {
-                sum += num;
-            }
-            return sum / (double)nums4.Length;
-        }
-        else
-        {
-            return (double)nums4[0];
-
-        }
-    }
-
-}
-
-@{
-    var unc13 = @Html.ValueFor(model => model.Micrometer_Calibration.Read13);
-    var unc14 = @Html.ValueFor(model => model.Micrometer_Calibration.Read14);
-    var unc15 = @Html.ValueFor(model => model.Micrometer_Calibration.Read15);
-
-
-
-
-    double unc_13 = Single.Parse(unc13);
-    double unc_14 = Single.Parse(unc14);
-    double unc_15 = Single.Parse(unc15);
-
-
-
-
-    var u_mean5 = (unc_13 + unc_14 + unc_15) / 3;
-    double mean5 = (double)Math.Round(u_mean5, 2);
-
-    double[] nums5 = { unc_13, unc_14, unc_15 };
-
-    double varianceValue5 = variance5(nums5);
-    double stndDeviation5 = standardDeviation5(varianceValue5);
-
-
-    double vr5 = (double)Math.Round(varianceValue4, 5);
-    double std5 = (double)Math.Round(stndDeviation4, 5);
-
-    double variance5(double[] nums5)
-    {
-        if (nums5.Length > 1)
-        {
-
-            double avg = getAverage5(nums5);
-
-            double sumofSquares = 0.0;
-
-            foreach (double num in nums5)
-            {
-
-                sumofSquares += Math.Pow((num - avg), 2.0);
-
-            }
-
-            return sumofSquares / (double)(nums5.Length - 1);
-
-        }
-
-        else { return 0.0; }
-    }
-
-
-    double standardDeviation5(double variance5)
-    {
-        return Math.Sqrt(variance5);
-    }
-
-    double getAverage5(double[] nums5)
-    {
-
-        double sum = 0;
-
-        if (nums5.Length > 1)
-        {
-            foreach (double num in nums5)
-            {
-                sum += num;
-            }
-            return sum / (double)nums5.Length;
-        }
-        else
-        {
-            return (double)nums5[0];
-
-        }
-    }
-
-}
-
 
 <table class="table">
     <thead class="thead-light">
@@ -558,50 +136,21 @@
         </tr>
     </thead>
     <tbody>
-        <tr class="text-center">
-            <th scope="row">1</th>
-            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.DimP1)  </td>
-            <td>@mean1</td>
-            <td> @std1</td>
-        </tr>
-        <tr class="text-center">
-            <th scope="row"> 2</th>
-            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP2)</td>
-            <td> @mean2</td>
-
-            <td>@std2</td>
-        </tr>
-        <tr class="text-center">
-            <th scope="row"> 3</th>
-            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP3)</td>
-            <td> @mean3</td>
-
-            <td>@std3</td>
-        </tr>
-        <tr class="text-center">
-            <th scope="row"> 3</th>
-            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP4)</td>
-            <td> @mean4</td>
-
-            <td>@std4</td>
-        </tr>
-        <tr class="text-center">
-            <th scope="row"> 3</th>
-            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP5)</td>
-            <td> @mean5</td>
-
-            <td>@std5</td>
-        </tr>
-
+        @for (var i = 0; i < points.Length; i++)
+        {
+            var point = points[i];
+            <tr class="text-center" data-test-point="@point.PointNumber">
+                <th scope="row">@point.PointNumber</th>
+                <td>@nominals[i]</td>
+                <td>@point.Mean</td>
+                <td data-uncertainty-point="@point.PointNumber">@point.StandardDeviation</td>
+            </tr>
+        }
     </tbody>
 </table>
-
-
 
 <div class="d-print-none">
     <a asp-page="./Edit" asp-route-id="@Model.Micrometer_Calibration.ID" class="btn btn-light">Edit</a>
     <a asp-page="./Index" class="btn btn-light">Back to List</a>
-    <a asp-page="./Detail" asp-route-id="@Model.Micrometer_Calibration.ID" onclick=" window.print() " class="btn btn-info"> print </a>
+    <a asp-page="./Details" asp-route-id="@Model.Micrometer_Calibration.ID" onclick=" window.print() " class="btn btn-info"> print </a>
 </div>
-
-

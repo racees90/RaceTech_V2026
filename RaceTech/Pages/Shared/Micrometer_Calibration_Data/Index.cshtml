@@ -25,15 +25,10 @@
     <thead>
         <tr>
 
-            <th>
-                @Html.DisplayNameFor(model => model.Micrometer_Calibration[0].CalDate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Micrometer_Calibration[0].CustomerID)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Micrometer_Calibration[0].Micrometer)
-            </th>
+            <th>Calibration Date</th>
+            <th>Customer ID</th>
+            <th>Micrometer</th>
+            <th>Created by</th>
             <th></th>
         </tr>
     </thead>
@@ -47,10 +42,13 @@
                     @Html.DisplayFor(modelItem => item.CalDate)
                 </td>
                 <td>
-                    @Html.DisplayFor(modelItem => item.Customer.CustomerID)
+                    @(item.Customer?.CustomerID.ToString() ?? item.CustomerID.ToString())
                 </td>
                 <td>
-                    @Html.DisplayFor(modelItem => item.Micrometer.MicrometerID)
+                    @(item.Micrometer?.MicrometerID ?? item.MicrometerID ?? "—")
+                </td>
+                <td class="audit-meta">
+                    @(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)
                 </td>
                 <td>
                     <a asp-page="./Edit" asp-route-id="@item.ID" class="btn btn-info">Edit</a> |
