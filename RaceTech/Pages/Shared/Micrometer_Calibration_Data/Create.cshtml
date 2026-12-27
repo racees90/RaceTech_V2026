@@ -1,0 +1,198 @@
+﻿@page
+@model RaceTech.Pages.Micrometer_Calibration_Data.CreateModel
+
+@{
+    ViewData["Title"] = "Create";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<h4>Micrometer Calibration</h4>
+
+<a asp-page="/Shared/Customer_Data/Create" class="btn btn-info">Add New Customer</a>
+<a asp-page="/Shared/Micrometer_Data/Create" class="btn btn-info">Add New Micrometer</a>
+
+<hr />
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<!-- ⭐ ONE FORM ONLY ⭐ -->
+<form method="post">
+
+    <!-- TOP SECTION: DROPDOWNS -->
+    <div class="row">
+        <div class="card">
+            <div class="container">
+
+                <div class="column">
+                    <label asp-for="Micrometer_Calibration.CustomerID" class="control-label"></label>
+                    <select asp-for="Micrometer_Calibration.CustomerID"
+                            class="form-control"
+                            asp-items="Model.CustomerList">
+                        <option value="">-- Select Customer --</option>
+                    </select>
+                    <span asp-validation-for="Micrometer_Calibration.CustomerID" class="text-danger"></span>
+                </div>
+
+                <div class="column">
+                    <label asp-for="Micrometer_Calibration.MicrometerID" class="control-label"></label>
+                    <select asp-for="Micrometer_Calibration.MicrometerID"
+                            class="form-control"
+                            asp-items="Model.MicrometerList">
+                        <option value="">-- Select Micrometer --</option>
+                    </select>
+                    <span asp-validation-for="Micrometer_Calibration.MicrometerID" class="text-danger"></span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <br />
+
+    <!-- ALL OTHER INPUT FIELDS -->
+    <div class="row">
+
+        <div class="col-sm">
+            <div class="card">
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.DimP1"></label>
+                    <input asp-for="Micrometer_Calibration.DimP1" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.DimP2"></label>
+                    <input asp-for="Micrometer_Calibration.DimP2" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.DimP3"></label>
+                    <input asp-for="Micrometer_Calibration.DimP3" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.DimP4"></label>
+                    <input asp-for="Micrometer_Calibration.DimP4" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.DimP5"></label>
+                    <input asp-for="Micrometer_Calibration.DimP5" class="form-control" />
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-sm">
+            <div class="card">
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read1"></label>
+                    <input asp-for="Micrometer_Calibration.Read1" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read4"></label>
+                    <input asp-for="Micrometer_Calibration.Read4" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read7"></label>
+                    <input asp-for="Micrometer_Calibration.Read7" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read10"></label>
+                    <input asp-for="Micrometer_Calibration.Read10" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read13"></label>
+                    <input asp-for="Micrometer_Calibration.Read13" class="form-control" />
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-sm">
+            <div class="card">
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read2"></label>
+                    <input asp-for="Micrometer_Calibration.Read2" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read5"></label>
+                    <input asp-for="Micrometer_Calibration.Read5" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read8"></label>
+                    <input asp-for="Micrometer_Calibration.Read8" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read11"></label>
+                    <input asp-for="Micrometer_Calibration.Read11" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read14"></label>
+                    <input asp-for="Micrometer_Calibration.Read14" class="form-control" />
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-sm">
+            <div class="card">
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read3"></label>
+                    <input asp-for="Micrometer_Calibration.Read3" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read6"></label>
+                    <input asp-for="Micrometer_Calibration.Read6" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read9"></label>
+                    <input asp-for="Micrometer_Calibration.Read9" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read12"></label>
+                    <input asp-for="Micrometer_Calibration.Read12" class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Micrometer_Calibration.Read15"></label>
+                    <input asp-for="Micrometer_Calibration.Read15" class="form-control" />
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Micrometer_Calibration.CalDate"></label>
+        <input asp-for="Micrometer_Calibration.CalDate" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <input type="submit" value="Create" class="btn btn-primary" />
+    </div>
+
+</form>
+
+<div>
+    <a asp-page="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,63 @@
+﻿@page
+@model RaceTech.Pages.Shared.Customer_Data.IndexModel
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<h1>Customer Index</h1>
+
+<hr />
+<a asp-page="Create" class="btn btn-info">Create New Customer</a>
+<a asp-page="/Shared/Micrometer_Calibration_Data/Create" class="btn btn-info"> Add NeW Calibration </a>
+<a asp-page="/Shared/Micrometer_Data/Create" class="btn btn-info"> Add New Micrometer </a>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.Customer[0].CustomerName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Customer[0].CustomerAddress)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Customer[0].Email)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Customer[0].Mobile)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Customer[0].EnrollmentCustomer)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Customer)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CustomerName)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CustomerAddress)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Email)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Mobile)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.EnrollmentCustomer)
+                </td>
+                <td>
+                    <a asp-page="./Edit" asp-route-id="@item.CustomerID">Edit</a> |
+                    <a asp-page="./Details" asp-route-id="@item.CustomerID">Details</a> |
+                    <a asp-page="./Delete" asp-route-id="@item.CustomerID">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

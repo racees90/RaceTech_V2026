@@ -1,0 +1,56 @@
+﻿@page
+@model RaceTech.Pages.Shared.Micrometer_Data.EditModel
+
+@{
+    ViewData["Title"] = "Edit";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<h1>Edit</h1>
+
+<h4>Micrometer</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Micrometer.MicrometerID" />
+            <div class="form-group">
+                <label asp-for="Micrometer.Serial" class="control-label"></label>
+                <input asp-for="Micrometer.Serial" class="form-control" />
+                <span asp-validation-for="Micrometer.Serial" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Micrometer.Range" class="control-label"></label>
+                <input asp-for="Micrometer.Range" class="form-control" />
+                <span asp-validation-for="Micrometer.Range" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Micrometer.Scale_Div" class="control-label"></label>
+                <input asp-for="Micrometer.Scale_Div" class="form-control" />
+                <span asp-validation-for="Micrometer.Scale_Div" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Micrometer.CalFrecuency" class="control-label"></label>
+                <input asp-for="Micrometer.CalFrecuency" class="form-control" />
+                <span asp-validation-for="Micrometer.CalFrecuency" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Micrometer.EnrollmentMicrometer" class="control-label"></label>
+                <input asp-for="Micrometer.EnrollmentMicrometer" class="form-control" />
+                <span asp-validation-for="Micrometer.EnrollmentMicrometer" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-page="./Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

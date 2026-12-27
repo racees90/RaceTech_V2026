@@ -1,0 +1,175 @@
+﻿@page
+@model RaceTech.Pages.Shared.Micrometer_Calibration_Data.DataModel
+@{
+}
+
+
+<div>
+
+    <center> <header><h4> Calibration Data </h4></header></center>
+
+</div>
+
+<div>
+
+    <dl class="row">
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Micrometer_Calibration.CalDate)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Micrometer_Calibration.CalDate)
+        </dd>
+
+    </dl>
+
+</div>
+<br />
+
+<div>
+    <div class="card-columns" style="position:center">
+        <div class="row">
+            <div class="card bg-light mb-4" style="max-width: 20rem;">
+                <div class="card-header">Customer:</div>
+                <div class="card-body">
+
+
+                    <table cellspacing="250">
+
+                        <tr>
+                            <th scope="row">Name:</th>
+                            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerName)</td>
+
+
+                        </tr>
+                        <tr>
+                            <th scope="row">Identification:</th>
+                            <td align="center">@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerID)</td>
+
+
+                        </tr>
+                        <tr>
+                            <th scope="row">Address:</th>
+                            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Customer.CustomerAddress)</td>
+
+
+                        </tr>
+
+                    </table>
+
+                </div>
+            </div>
+
+
+        </div>
+
+        <br />
+        <br />
+
+        <div class="card bg-light mb-4" style="max-width: 20rem;">
+            <div class="card-header">Gage information:</div>
+
+            <div class="card-body">
+
+
+                <table cellspacing="250">
+
+                    <tr>
+                        <th scope="row">Identification:</th>
+                        <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.MicrometerID)</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Range:</th>
+                        <td align="center">@Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.Range)</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Serial:</th>
+                        <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Micrometer.Serial)</td>
+                    </tr>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<br />
+
+<br />
+
+<table class="table">
+    <thead class="thead-light">
+        <tr class="text-center">
+            <th scope="col">Test Point</th>
+            <th scope="col">Nominal Value</th>
+            <th scope="col">reading 1 (in)</th>
+            <th scope="col">Reading 2 (in)</th>
+            <th scope="col">Reading 3 (in)</th>
+
+
+        </tr>
+    </thead>
+    <tbody>
+        <tr class="text-center">
+            <th scope="row">1</th>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.DimP1)  </td>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Read1)</td>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Read2)</td>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Read3)</td>
+            <td> </td>
+        </tr>
+        <tr class="text-center">
+            <th scope="row"> 2</th>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP2)</td>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Read4)</td>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Read5)</td>
+            <td>@Html.DisplayFor(model => model.Micrometer_Calibration.Read6)</td>
+            <td></td>
+        </tr>
+        <tr class="text-center">
+            <th scope="row"> 3</th>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP3)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read7)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read8)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read9)</td>
+
+            <td></td>
+        </tr>
+        <tr class="text-center">
+            <th scope="row"> 4</th>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP4)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read10)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read11)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read12)</td>
+            <td></td>
+        </tr>
+
+        <tr class="text-center">
+            <th scope="row"> 5</th>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.DimP5)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read13)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read14)</td>
+            <td> @Html.DisplayFor(model => model.Micrometer_Calibration.Read15)</td>
+            <td></td>
+
+        </tr>
+
+
+    </tbody>
+
+
+
+
+</table>
+
+
+<div class="d-print-none">
+    <a asp-page="./Edit" asp-route-id="@Model.Micrometer_Calibration.ID">Edit</a> |
+    <a asp-page="./Index" class="btn btn-light">Back to List</a>
+    <a asp-page="./Data" asp-route-id="@Model.Micrometer_Calibration.ID" onclick=" window.print() " class="btn btn-info"> print </a>
+</div>

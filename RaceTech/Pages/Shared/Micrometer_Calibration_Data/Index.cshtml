@@ -1,0 +1,64 @@
+﻿@page
+@model RaceTech.Pages.Shared.Micrometer_Calibration_Data.IndexModel
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<h1>Calibrations Index</h1>
+<hr />
+
+<div class="container">
+    <div class="row">
+        <div class="col-7">
+
+            <a asp-page="Create" class="btn btn-info">Create New Calibration</a>
+            <a asp-page="/Shared/Customer_Data/Create" class="btn btn-info"> Add New Costumer </a>
+            <a asp-page="/Shared/Micrometer_Data/Create" class="btn btn-info"> Add New Micrometer </a>
+        </div>
+      
+    </div>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Micrometer_Calibration[0].CalDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Micrometer_Calibration[0].CustomerID)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Micrometer_Calibration[0].Micrometer)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+
+        @foreach (var item in Model.Micrometer_Calibration)
+        {
+            <tr>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.CalDate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Customer.CustomerID)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Micrometer.MicrometerID)
+                </td>
+                <td>
+                    <a asp-page="./Edit" asp-route-id="@item.ID" class="btn btn-info">Edit</a> |
+                    <a asp-page="./Details" asp-route-id="@item.ID" class="btn btn-info">Details</a> |
+                    <a asp-page="./Delete" asp-route-id="@item.ID" class="btn btn-info">Delete</a>|
+                    <a asp-page="./Data" asp-route-id="@item.ID" class="btn btn-primary">Data</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

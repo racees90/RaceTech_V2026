@@ -1,0 +1,75 @@
+﻿@page
+@model RaceTech.Pages.Shared.Micrometer_Data.IndexModel
+
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+
+<h1>Instrument Index</h1>
+
+<hr />
+
+<div class="container">
+    <div class="row">
+        <div class="col-7">
+            <a asp-page="Create" class="btn btn-info">Create New Micrometer</a>
+            <a asp-page="/Shared/Customer_Data/Create" class="btn btn-info"> Add New Costumer </a>
+            <a asp-page="/Shared/Micrometer_Calibration_Data/Create" class="btn btn-info"> Add New Calibration </a>
+
+
+        </div>
+    </div>
+</div>
+
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>
+                    @Html.DisplayNameFor(model => model.Micrometer[0].Serial)
+                </th>
+                <th>
+                    @Html.DisplayNameFor(model => model.Micrometer[0].Range)
+                </th>
+                <th>
+                    @Html.DisplayNameFor(model => model.Micrometer[0].Scale_Div)
+                </th>
+                <th>
+                    @Html.DisplayNameFor(model => model.Micrometer[0].CalFrecuency)
+                </th>
+                <th>
+                    @Html.DisplayNameFor(model => model.Micrometer[0].EnrollmentMicrometer)
+                </th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Micrometer)
+            {
+                <tr>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.Serial)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.Range)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.Scale_Div)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.CalFrecuency)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.EnrollmentMicrometer)
+                    </td>
+                    <td>
+                        <a asp-page="./Edit" asp-route-id="@item.MicrometerID">Edit</a> |
+                        <a asp-page="./Details" asp-route-id="@item.MicrometerID">Details</a> |
+                        <a asp-page="./Delete" asp-route-id="@item.MicrometerID">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
