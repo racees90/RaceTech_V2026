@@ -68,6 +68,7 @@ namespace RaceTech
             services.Configure<AuthMessageSenderOptions>(
                 Configuration.GetSection("AuthMessageSenderOptions"));
             services.AddScoped<LabSyncService>();
+            services.AddScoped<DashboardService>();
 
             services.AddAntiforgery(options =>
             {
@@ -80,6 +81,11 @@ namespace RaceTech
                 options.Conventions.AuthorizeFolder("/Shared/Customer_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Micrometer_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Micrometer_Calibration_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Dimension_Data");
+                options.Conventions.AuthorizeFolder("/Shared/InstrumentType_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Instrument_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Calibration_Data");
+                options.Conventions.AuthorizePage("/Search");
                 options.Conventions.AuthorizePage("/Shared/Index");
                 options.Conventions.AllowAnonymousToPage("/Index");
                 options.Conventions.AllowAnonymousToPage("/Privacy");

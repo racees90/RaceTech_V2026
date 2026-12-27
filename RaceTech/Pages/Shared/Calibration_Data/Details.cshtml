@@ -1,0 +1,68 @@
+@page
+@model RaceTech.Pages.Shared.Calibration_Data.DetailsModel
+@{
+    ViewData["Title"] = "Calibration Certificate";
+    var cal = Model.Calibration;
+}
+
+<article class="certificate surface">
+    <header class="certificate-head">
+        <div>
+            <p class="eyebrow">RaceTech Metrology Lab</p>
+            <h1>Certificate of Calibration</h1>
+            <p class="lede">@(cal.Dimension?.Name) · @(cal.Instrument?.InstrumentType?.Name ?? "Instrument")</p>
+        </div>
+        <span class="badge badge-xl @(cal.PassFail == "Pass" ? "badge-pass" : "badge-fail")" data-pass-fail="@cal.PassFail">@cal.PassFail</span>
+    </header>
+
+    <div class="metric-grid compact">
+        <div class="metric-card"><span>Instrument</span><strong class="mono">@cal.InstrumentID</strong></div>
+        <div class="metric-card"><span>Customer</span><strong>@(cal.Customer?.CustomerName ?? cal.CustomerName)</strong></div>
+        <div class="metric-card"><span>Date</span><strong class="mono">@cal.CalDate.ToString("yyyy-MM-dd")</strong></div>
+        <div class="metric-card"><span>Tolerance</span><strong class="mono">±@cal.Tolerance @cal.Unit</strong></div>
+    </div>
+
+    <dl class="detail-grid">
+        <div><dt>Serial</dt><dd class="mono">@(cal.Instrument?.Serial ?? "—")</dd></div>
+        <div><dt>Range</dt><dd>@(cal.Instrument?.Range ?? "—")</dd></div>
+        <div><dt>Technician</dt><dd>@(cal.Technician ?? cal.CreatedBy)</dd></div>
+        <div><dt>Created by</dt><dd>@(cal.CreatedBy ?? "—")</dd></div>
+    </dl>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Point</th>
+                <th>Nominal (@cal.Unit)</th>
+                <th>Mean</th>
+                <th>Error</th>
+                <th>Uncertainty</th>
+                <th>Result</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var point in cal.Points ?? new RaceTech.Models.CalibrationPoint[0])
+        {
+            <tr data-cal-point="@point.PointNumber">
+                <td>@point.PointNumber</td>
+                <td class="mono">@point.Nominal</td>
+                <td class="mono" data-mean-point="@point.PointNumber">@point.Mean</td>
+                <td class="mono" data-error-point="@point.PointNumber">@point.Error</td>
+                <td class="mono" data-uncertainty-point="@point.PointNumber">@point.Uncertainty</td>
+                <td><span class="badge @(point.PassFail == "Pass" ? "badge-pass" : "badge-fail")">@point.PassFail</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    @if (!string.IsNullOrWhiteSpace(cal.Notes))
+    {
+        <p class="notes"><strong>Notes:</strong> @cal.Notes</p>
+    }
+
+    <div class="form-actions d-print-none">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print certificate</button>
+        <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@cal.ID">Edit</a>
+        <a class="btn btn-ghost" asp-page="./Index">Back to list</a>
+    </div>
+</article>

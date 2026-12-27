@@ -1,6 +1,6 @@
 # RaceTech
 
-ASP.NET Core 8 Razor Pages app for customer, micrometer, and calibration records.
+ASP.NET Core 8 Razor Pages metrology lab for customers, dimensions, multi-tool instruments, and calibration certificates. Existing micrometer workflows remain available alongside the expanded catalog.
 
 Local development defaults to **SQLite**. The Linux lab server deployment uses **Docker Compose + PostgreSQL 16**, shared lab data, per-user sign-in, and browser offline queueing when Wi-Fi drops.
 
@@ -35,7 +35,7 @@ dotnet test RaceTech.sln
 dotnet run --project RaceTech/RaceTech.csproj
 ```
 
-Open [http://localhost:5000](http://localhost:5000). Register an account, then open Customers, Micrometers, and Micrometer Calibrations.
+Open [http://localhost:5000](http://localhost:5000). Register an account, then use the Lab Dashboard, Dimensions, Instruments, Calibrations, Customers, and the original Micrometer pages.
 
 On first start the app creates `RaceTech/RaceTech.db` and initializes the schema. Data Protection keys are stored in `RaceTech/keys`.
 
@@ -101,9 +101,11 @@ docker compose up -d --build
 
 ## Offline entry and reconnect sync
 
-When a signed-in user loses Wi-Fi, Create forms for Customer, Micrometer, and Calibration store the entry in the browser's IndexedDB with a `ClientSyncId`. The status pill shows `Offline` or `Pending sync (N)`. When the server is reachable again, queued items sync automatically, or the user can click **Sync now**. Retrying the same `ClientSyncId` does not create a duplicate row.
+When a signed-in user loses Wi-Fi, Create forms for Customer, Micrometer, Calibration, Dimension, Instrument, and Instrument Calibration store the entry in the browser's IndexedDB with a `ClientSyncId`. The status pill shows `Offline` or `Pending sync (N)`. When the server is reachable again, queued items sync automatically, or the user can click **Sync now**. Retrying the same `ClientSyncId` does not create a duplicate row.
 
-Calibrations queued offline still need a customer and micrometer that already exist on the server.
+Calibrations queued offline still need a customer and instrument or micrometer that already exist on the server.
+
+On startup, empty catalogs are seeded with Dimensional, Force, and Temperature dimensions plus common tool types. Existing micrometers are copied into the Instruments catalog so dashboard counts stay complete.
 
 ## SQL Server
 

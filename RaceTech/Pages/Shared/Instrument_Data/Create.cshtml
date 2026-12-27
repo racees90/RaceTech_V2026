@@ -1,0 +1,89 @@
+@page
+@model RaceTech.Pages.Shared.Instrument_Data.CreateModel
+@{
+    ViewData["Title"] = "Add Instrument";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Lab assets</p>
+        <h1>Add Instrument</h1>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create">Add Tool Type</a>
+        <a class="btn btn-ghost" asp-page="/Shared/Customer_Data/Create">Add Customer</a>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post" data-offline-entity="Instrument">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="Instrument.InstrumentID"></label>
+                <input asp-for="Instrument.InstrumentID" class="form-control" />
+                <span asp-validation-for="Instrument.InstrumentID" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.DimensionID"></label>
+                <select asp-for="Instrument.DimensionID" class="form-control" asp-items="Model.DimensionList" onchange="if(this.value){ window.location='?dimensionId=' + this.value; }">
+                    <option value="">-- Select Dimension --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.InstrumentTypeID"></label>
+                <select asp-for="Instrument.InstrumentTypeID" class="form-control" asp-items="Model.TypeList">
+                    <option value="">-- Select Tool Type --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.CustomerID"></label>
+                <select asp-for="Instrument.CustomerID" class="form-control" asp-items="Model.CustomerList">
+                    <option value="">-- Optional Customer --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Serial"></label>
+                <input asp-for="Instrument.Serial" class="form-control" />
+                <span asp-validation-for="Instrument.Serial" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Manufacturer"></label>
+                <input asp-for="Instrument.Manufacturer" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Model"></label>
+                <input asp-for="Instrument.Model" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Range"></label>
+                <input asp-for="Instrument.Range" class="form-control" />
+                <span asp-validation-for="Instrument.Range" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Resolution"></label>
+                <input asp-for="Instrument.Resolution" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Unit"></label>
+                <input asp-for="Instrument.Unit" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.CalibrationIntervalMonths"></label>
+                <input asp-for="Instrument.CalibrationIntervalMonths" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.NextDueDate"></label>
+                <input asp-for="Instrument.NextDueDate" class="form-control" />
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create Instrument</button>
+            <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

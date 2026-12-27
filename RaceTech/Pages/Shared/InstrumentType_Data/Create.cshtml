@@ -1,0 +1,39 @@
+@page
+@model RaceTech.Pages.Shared.InstrumentType_Data.CreateModel
+@{
+    ViewData["Title"] = "Add Tool Type";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Metrology catalog</p>
+        <h1>Add Tool Type</h1>
+        <p class="lede">Register a new instrument family under any dimension.</p>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post" data-offline-entity="InstrumentType">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="form-group">
+            <label asp-for="InstrumentType.DimensionID"></label>
+            <select asp-for="InstrumentType.DimensionID" class="form-control" asp-items="Model.DimensionList">
+                <option value="">-- Select Dimension --</option>
+            </select>
+            <span asp-validation-for="InstrumentType.DimensionID" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="InstrumentType.Name"></label>
+            <input asp-for="InstrumentType.Name" class="form-control" placeholder="Pressure Gauge" />
+            <span asp-validation-for="InstrumentType.Name" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="InstrumentType.Description"></label>
+            <textarea asp-for="InstrumentType.Description" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create Tool Type</button>
+            <a asp-page="/Shared/Dimension_Data/Index" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>

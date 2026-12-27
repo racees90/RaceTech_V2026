@@ -1,0 +1,14 @@
+@page
+@model RaceTech.Pages.Shared.Instrument_Data.DeleteModel
+@{
+    ViewData["Title"] = "Archive Instrument";
+}
+
+<div class="surface form-surface">
+    <h1>Archive @Model.Instrument.InstrumentID?</h1>
+    <form method="post">
+        <input type="hidden" asp-for="Instrument.InstrumentID" />
+        <button type="submit" class="btn btn-danger">Archive</button>
+        <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+    </form>
+</div>

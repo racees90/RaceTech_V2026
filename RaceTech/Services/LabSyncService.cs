@@ -52,23 +52,35 @@ namespace RaceTech.Services
 
         private static int EntityOrder(string entityType)
         {
-            if (string.Equals(entityType, "Customer", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(entityType, "Dimension", StringComparison.OrdinalIgnoreCase))
             {
                 return 0;
             }
 
-            if (string.Equals(entityType, "Micrometer", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(entityType, "InstrumentType", StringComparison.OrdinalIgnoreCase))
             {
                 return 1;
             }
 
-            if (string.Equals(entityType, "Calibration", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(entityType, "Micrometer_Calibration", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(entityType, "Customer", StringComparison.OrdinalIgnoreCase))
             {
                 return 2;
             }
 
-            return 3;
+            if (string.Equals(entityType, "Micrometer", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entityType, "Instrument", StringComparison.OrdinalIgnoreCase))
+            {
+                return 3;
+            }
+
+            if (string.Equals(entityType, "Calibration", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entityType, "Micrometer_Calibration", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entityType, "InstrumentCalibration", StringComparison.OrdinalIgnoreCase))
+            {
+                return 4;
+            }
+
+            return 5;
         }
 
         private async Task<SyncItemResult> ApplyItemAsync(SyncItemRequest item, string userName)
@@ -97,6 +109,26 @@ namespace RaceTech.Services
 
             try
             {
+                if (string.Equals(item.EntityType, "Dimension", StringComparison.OrdinalIgnoreCase))
+                {
+                    return await ApplyDimensionAsync(item, operation, userName).ConfigureAwait(false);
+                }
+
+                if (string.Equals(item.EntityType, "InstrumentType", StringComparison.OrdinalIgnoreCase))
+                {
+                    return await ApplyInstrumentTypeAsync(item, operation, userName).ConfigureAwait(false);
+                }
+
+                if (string.Equals(item.EntityType, "Instrument", StringComparison.OrdinalIgnoreCase))
+                {
+                    return await ApplyInstrumentAsync(item, operation, userName).ConfigureAwait(false);
+                }
+
+                if (string.Equals(item.EntityType, "InstrumentCalibration", StringComparison.OrdinalIgnoreCase))
+                {
+                    return await ApplyInstrumentCalibrationAsync(item, operation, userName).ConfigureAwait(false);
+                }
+
                 if (string.Equals(item.EntityType, "Customer", StringComparison.OrdinalIgnoreCase))
                 {
                     return await ApplyCustomerAsync(item, operation, userName).ConfigureAwait(false);
@@ -293,6 +325,204 @@ namespace RaceTech.Services
             return Updated("Calibration", item.ClientSyncId, existing.ID.ToString(CultureInfo.InvariantCulture));
         }
 
+        private async Task<SyncItemResult> ApplyDimensionAsync(SyncItemRequest item, string operation, string userName)
+        {
+            var existing = await _context.Dimension
+                .FirstOrDefaultAsync(d => d.ClientSyncId == item.ClientSyncId)
+                .ConfigureAwait(false);
+            if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
+            {
+                return Duplicate("Dimension", item.ClientSyncId, existing.DimensionID.ToString(CultureInfo.InvariantCulture));
+            }
+
+            var payload = Deserialize<Dimension>(item.Payload);
+            if (string.IsNullOrWhiteSpace(payload.Name) || string.IsNullOrWhiteSpace(payload.Units) || string.IsNullOrWhiteSpace(payload.DefaultUnit))
+            {
+                throw new InvalidOperationException("Dimension payload is missing required fields.");
+            }
+
+            if (existing == null)
+            {
+                payload.DimensionID = 0;
+                payload.IsActive = true;
+                payload.ClientSyncId = item.ClientSyncId;
+                AuditStamp.MarkCreated(payload, userName);
+                _context.Dimension.Add(payload);
+                await _context.SaveChangesAsync().ConfigureAwait(false);
+                return Created("Dimension", item.ClientSyncId, payload.DimensionID.ToString(CultureInfo.InvariantCulture));
+            }
+
+            existing.Name = payload.Name;
+            existing.Description = payload.Description;
+            existing.Units = payload.Units;
+            existing.DefaultUnit = payload.DefaultUnit;
+            existing.DefaultTolerance = payload.DefaultTolerance;
+            existing.Icon = payload.Icon;
+            existing.ColorAccent = payload.ColorAccent;
+            AuditStamp.MarkUpdated(existing, userName);
+            await _context.SaveChangesAsync().ConfigureAwait(false);
+            return Updated("Dimension", item.ClientSyncId, existing.DimensionID.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private async Task<SyncItemResult> ApplyInstrumentTypeAsync(SyncItemRequest item, string operation, string userName)
+        {
+            var existing = await _context.InstrumentType
+                .FirstOrDefaultAsync(t => t.ClientSyncId == item.ClientSyncId)
+                .ConfigureAwait(false);
+            if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
+            {
+                return Duplicate("InstrumentType", item.ClientSyncId, existing.InstrumentTypeID.ToString(CultureInfo.InvariantCulture));
+            }
+
+            var payload = Deserialize<InstrumentType>(item.Payload);
+            if (payload.DimensionID <= 0 || string.IsNullOrWhiteSpace(payload.Name))
+            {
+                throw new InvalidOperationException("Tool type payload is missing required fields.");
+            }
+
+            var dimensionExists = await _context.Dimension.AnyAsync(d => d.DimensionID == payload.DimensionID).ConfigureAwait(false);
+            if (!dimensionExists)
+            {
+                throw new InvalidOperationException("The selected dimension does not exist on the server yet.");
+            }
+
+            if (existing == null)
+            {
+                payload.InstrumentTypeID = 0;
+                payload.IsActive = true;
+                payload.Dimension = null;
+                payload.ClientSyncId = item.ClientSyncId;
+                AuditStamp.MarkCreated(payload, userName);
+                _context.InstrumentType.Add(payload);
+                await _context.SaveChangesAsync().ConfigureAwait(false);
+                return Created("InstrumentType", item.ClientSyncId, payload.InstrumentTypeID.ToString(CultureInfo.InvariantCulture));
+            }
+
+            existing.Name = payload.Name;
+            existing.Description = payload.Description;
+            existing.DimensionID = payload.DimensionID;
+            AuditStamp.MarkUpdated(existing, userName);
+            await _context.SaveChangesAsync().ConfigureAwait(false);
+            return Updated("InstrumentType", item.ClientSyncId, existing.InstrumentTypeID.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private async Task<SyncItemResult> ApplyInstrumentAsync(SyncItemRequest item, string operation, string userName)
+        {
+            var existing = await _context.Instrument
+                .FirstOrDefaultAsync(i => i.ClientSyncId == item.ClientSyncId)
+                .ConfigureAwait(false);
+            if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
+            {
+                return Duplicate("Instrument", item.ClientSyncId, existing.InstrumentID);
+            }
+
+            var payload = Deserialize<Instrument>(item.Payload);
+            if (string.IsNullOrWhiteSpace(payload.InstrumentID)
+                || string.IsNullOrWhiteSpace(payload.Serial)
+                || string.IsNullOrWhiteSpace(payload.Range)
+                || payload.DimensionID <= 0
+                || payload.InstrumentTypeID <= 0)
+            {
+                throw new InvalidOperationException("Instrument payload is missing required fields.");
+            }
+
+            if (existing == null)
+            {
+                payload.IsActive = true;
+                payload.ClientSyncId = item.ClientSyncId;
+                payload.Dimension = null;
+                payload.InstrumentType = null;
+                payload.Customer = null;
+                if (payload.CustomerID.HasValue && payload.CustomerID.Value <= 0)
+                {
+                    payload.CustomerID = null;
+                }
+
+                if (!payload.NextDueDate.HasValue)
+                {
+                    payload.NextDueDate = InstrumentCalibrationMath.ComputeNextDue(DateTime.Today, payload.CalibrationIntervalMonths);
+                }
+
+                AuditStamp.MarkCreated(payload, userName);
+                _context.Instrument.Add(payload);
+                await _context.SaveChangesAsync().ConfigureAwait(false);
+                return Created("Instrument", item.ClientSyncId, payload.InstrumentID);
+            }
+
+            existing.Serial = payload.Serial;
+            existing.Manufacturer = payload.Manufacturer;
+            existing.Model = payload.Model;
+            existing.Range = payload.Range;
+            existing.Resolution = payload.Resolution;
+            existing.Unit = payload.Unit;
+            existing.CalibrationIntervalMonths = payload.CalibrationIntervalMonths;
+            AuditStamp.MarkUpdated(existing, userName);
+            await _context.SaveChangesAsync().ConfigureAwait(false);
+            return Updated("Instrument", item.ClientSyncId, existing.InstrumentID);
+        }
+
+        private async Task<SyncItemResult> ApplyInstrumentCalibrationAsync(SyncItemRequest item, string operation, string userName)
+        {
+            var existing = await _context.InstrumentCalibration
+                .Include(c => c.Points)
+                .FirstOrDefaultAsync(c => c.ClientSyncId == item.ClientSyncId)
+                .ConfigureAwait(false);
+            if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
+            {
+                return Duplicate("InstrumentCalibration", item.ClientSyncId, existing.ID.ToString(CultureInfo.InvariantCulture));
+            }
+
+            var payload = Deserialize<InstrumentCalibrationSyncPayload>(item.Payload);
+            if (payload.CustomerID <= 0 || string.IsNullOrWhiteSpace(payload.InstrumentID) || payload.CalDate == default)
+            {
+                throw new InvalidOperationException("Calibration payload is missing a valid customer, instrument, or date.");
+            }
+
+            var customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerID == payload.CustomerID).ConfigureAwait(false);
+            var instrument = await _context.Instrument.FirstOrDefaultAsync(i => i.InstrumentID == payload.InstrumentID).ConfigureAwait(false);
+            if (customer == null || instrument == null)
+            {
+                throw new InvalidOperationException("The selected customer or instrument does not exist on the server yet.");
+            }
+
+            var inputs = payload.Points ?? new List<CalibrationPointInput>();
+            var computed = InstrumentCalibrationMath.BuildPoints(inputs, payload.Tolerance > 0 ? payload.Tolerance : 0.01);
+            if (existing == null)
+            {
+                var calibration = new InstrumentCalibration
+                {
+                    InstrumentID = payload.InstrumentID,
+                    CustomerID = payload.CustomerID,
+                    DimensionID = instrument.DimensionID,
+                    CalDate = payload.CalDate,
+                    Unit = string.IsNullOrWhiteSpace(payload.Unit) ? instrument.Unit : payload.Unit,
+                    Tolerance = payload.Tolerance > 0 ? payload.Tolerance : 0.01,
+                    Technician = payload.Technician,
+                    Notes = payload.Notes,
+                    CustomerName = customer.CustomerName,
+                    PassFail = InstrumentCalibrationMath.OverallPassFail(computed),
+                    Points = computed,
+                    ClientSyncId = item.ClientSyncId
+                };
+                AuditStamp.MarkCreated(calibration, userName);
+                instrument.LastCalibrationDate = calibration.CalDate;
+                instrument.NextDueDate = InstrumentCalibrationMath.ComputeNextDue(calibration.CalDate, instrument.CalibrationIntervalMonths);
+                _context.InstrumentCalibration.Add(calibration);
+                await _context.SaveChangesAsync().ConfigureAwait(false);
+                return Created("InstrumentCalibration", item.ClientSyncId, calibration.ID.ToString(CultureInfo.InvariantCulture));
+            }
+
+            existing.CustomerID = payload.CustomerID;
+            existing.InstrumentID = payload.InstrumentID;
+            existing.CustomerName = customer.CustomerName;
+            existing.CalDate = payload.CalDate;
+            existing.Notes = payload.Notes;
+            existing.PassFail = InstrumentCalibrationMath.OverallPassFail(computed);
+            AuditStamp.MarkUpdated(existing, userName);
+            await _context.SaveChangesAsync().ConfigureAwait(false);
+            return Updated("InstrumentCalibration", item.ClientSyncId, existing.ID.ToString(CultureInfo.InvariantCulture));
+        }
+
         private static T Deserialize<T>(JsonElement payload)
         {
             if (payload.ValueKind == JsonValueKind.Undefined || payload.ValueKind == JsonValueKind.Null)
@@ -371,5 +601,17 @@ namespace RaceTech.Services
                 Duplicate = true,
                 ServerId = serverId
             };
+    }
+
+    public class InstrumentCalibrationSyncPayload
+    {
+        public string InstrumentID { get; set; }
+        public int CustomerID { get; set; }
+        public DateTime CalDate { get; set; }
+        public string Unit { get; set; }
+        public double Tolerance { get; set; }
+        public string Technician { get; set; }
+        public string Notes { get; set; }
+        public List<CalibrationPointInput> Points { get; set; }
     }
 }

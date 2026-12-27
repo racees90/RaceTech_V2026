@@ -46,6 +46,9 @@ namespace RaceTech.Tests
         [InlineData("/Shared/Micrometer_Data/Create")]
         [InlineData("/Shared/Micrometer_Calibration_Data/Index")]
         [InlineData("/Shared/Micrometer_Calibration_Data/Create")]
+        [InlineData("/Shared/Dimension_Data/Create")]
+        [InlineData("/Shared/Instrument_Data/Create")]
+        [InlineData("/Shared/Calibration_Data/Create")]
         public async Task UnauthenticatedCrudPagesRedirectToLogin(string path)
         {
             var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
@@ -169,7 +172,8 @@ namespace RaceTech.Tests
             Assert.Equal(serverId, secondResult.GetProperty("serverId").GetString());
 
             var index = await client.GetStringAsync("/Shared/Customer_Data/Index");
-            Assert.Single(Regex.Matches(index, "Offline Customer"));
+            Assert.Single(Regex.Matches(index, @"Customer_Data/Details\?id=" + serverId));
+            Assert.Contains("Offline Customer", index);
             var details = await client.GetStringAsync("/Shared/Customer_Data/Details?id=" + serverId);
             Assert.Contains("Offline Customer", details);
             Assert.Contains("sync.user@racetech.test", details);

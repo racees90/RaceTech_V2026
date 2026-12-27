@@ -77,7 +77,7 @@
         if (!pill) {
             return;
         }
-        pill.className = "badge " + css;
+        pill.className = "status-pill " + css;
         pill.textContent = text;
     }
 
@@ -85,11 +85,11 @@
         return getAllItems().then(function (items) {
             var pending = items.length;
             if (!online) {
-                setPill(pending > 0 ? "Offline · Pending sync (" + pending + ")" : "Offline", "badge-warning");
+                setPill(pending > 0 ? "Offline · Pending sync (" + pending + ")" : "Offline", "is-offline");
             } else if (pending > 0) {
-                setPill("Pending sync (" + pending + ")", "badge-info");
+                setPill("Pending sync (" + pending + ")", "is-pending");
             } else {
-                setPill("Online", "badge-success");
+                setPill("Online", "is-online");
             }
             return pending;
         });
@@ -133,6 +133,37 @@
                 "Read11", "Read12", "Read13", "Read14", "Read15"].forEach(function (name) {
                 payload[name] = payload[name] ? Number(payload[name]) : 0;
             });
+        }
+        if (entityType === "Dimension") {
+            payload.DefaultTolerance = payload.DefaultTolerance ? Number(payload.DefaultTolerance) : 0;
+        }
+        if (entityType === "InstrumentType") {
+            payload.DimensionID = payload.DimensionID ? Number(payload.DimensionID) : 0;
+        }
+        if (entityType === "Instrument") {
+            payload.DimensionID = payload.DimensionID ? Number(payload.DimensionID) : 0;
+            payload.InstrumentTypeID = payload.InstrumentTypeID ? Number(payload.InstrumentTypeID) : 0;
+            payload.CustomerID = payload.CustomerID ? Number(payload.CustomerID) : null;
+            payload.Resolution = payload.Resolution ? Number(payload.Resolution) : 0;
+            payload.CalibrationIntervalMonths = payload.CalibrationIntervalMonths ? Number(payload.CalibrationIntervalMonths) : 12;
+        }
+        if (entityType === "InstrumentCalibration") {
+            payload.CustomerID = payload.CustomerID ? Number(payload.CustomerID) : 0;
+            payload.Tolerance = payload.Tolerance ? Number(payload.Tolerance) : 0;
+            payload.Points = [];
+            for (var i = 0; i < 8; i++) {
+                var nominal = data.get("Points[" + i + "].Nominal");
+                if (nominal === null) {
+                    break;
+                }
+                payload.Points.push({
+                    PointNumber: i + 1,
+                    Nominal: Number(nominal || 0),
+                    Reading1: Number(data.get("Points[" + i + "].Reading1") || 0),
+                    Reading2: data.get("Points[" + i + "].Reading2") ? Number(data.get("Points[" + i + "].Reading2")) : null,
+                    Reading3: data.get("Points[" + i + "].Reading3") ? Number(data.get("Points[" + i + "].Reading3")) : null
+                });
+            }
         }
         return payload;
     }

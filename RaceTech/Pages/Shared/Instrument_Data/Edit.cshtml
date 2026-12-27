@@ -1,0 +1,77 @@
+@page
+@model RaceTech.Pages.Shared.Instrument_Data.EditModel
+@{
+    ViewData["Title"] = "Edit Instrument";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Lab assets</p>
+        <h1>Edit @Model.Instrument.InstrumentID</h1>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Instrument.InstrumentID" />
+        <input type="hidden" asp-for="Instrument.ConcurrencyStamp" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="Instrument.DimensionID"></label>
+                <select asp-for="Instrument.DimensionID" class="form-control" asp-items="Model.DimensionList"></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.InstrumentTypeID"></label>
+                <select asp-for="Instrument.InstrumentTypeID" class="form-control" asp-items="Model.TypeList"></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.CustomerID"></label>
+                <select asp-for="Instrument.CustomerID" class="form-control" asp-items="Model.CustomerList">
+                    <option value="">-- Optional Customer --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Serial"></label>
+                <input asp-for="Instrument.Serial" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Manufacturer"></label>
+                <input asp-for="Instrument.Manufacturer" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Model"></label>
+                <input asp-for="Instrument.Model" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Range"></label>
+                <input asp-for="Instrument.Range" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Resolution"></label>
+                <input asp-for="Instrument.Resolution" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.Unit"></label>
+                <input asp-for="Instrument.Unit" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.CalibrationIntervalMonths"></label>
+                <input asp-for="Instrument.CalibrationIntervalMonths" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.LastCalibrationDate"></label>
+                <input asp-for="Instrument.LastCalibrationDate" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Instrument.NextDueDate"></label>
+                <input asp-for="Instrument.NextDueDate" class="form-control" />
+            </div>
+        </div>
+        <label class="check-row"><input asp-for="Instrument.IsActive" /> Active</label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>

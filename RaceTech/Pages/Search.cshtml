@@ -1,0 +1,47 @@
+@page
+@model RaceTech.Pages.SearchModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Search</h1>
+        <p class="lede">Find customers, instruments, and dimensions.</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <input class="form-control search-input" type="search" name="q" value="@Model.Q" placeholder="Search the lab" />
+    <button class="btn btn-primary" type="submit">Search</button>
+</form>
+
+<div class="split-grid">
+    <section class="surface">
+        <h2>Customers</h2>
+        <ul class="plain-list">
+            @foreach (var item in Model.Customers)
+            {
+                <li><a asp-page="/Shared/Customer_Data/Details" asp-route-id="@item.CustomerID">@item.CustomerName</a></li>
+            }
+        </ul>
+    </section>
+    <section class="surface">
+        <h2>Instruments</h2>
+        <ul class="plain-list">
+            @foreach (var item in Model.Instruments)
+            {
+                <li><a asp-page="/Shared/Instrument_Data/Details" asp-route-id="@item.InstrumentID">@item.InstrumentID</a> <span class="muted">@item.Dimension?.Name</span></li>
+            }
+        </ul>
+    </section>
+    <section class="surface">
+        <h2>Dimensions</h2>
+        <ul class="plain-list">
+            @foreach (var item in Model.Dimensions)
+            {
+                <li><a asp-page="/Shared/Dimension_Data/Details" asp-route-id="@item.DimensionID">@item.Name</a></li>
+            }
+        </ul>
+    </section>
+</div>

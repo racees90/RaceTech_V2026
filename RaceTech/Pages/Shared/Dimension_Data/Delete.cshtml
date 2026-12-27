@@ -1,0 +1,20 @@
+@page
+@model RaceTech.Pages.Shared.Dimension_Data.DeleteModel
+@{
+    ViewData["Title"] = "Archive Dimension";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Archive dimension</h1>
+        <p class="lede">Archiving hides @Model.Dimension.Name from new work while keeping historical records.</p>
+    </div>
+</div>
+<div class="surface form-surface">
+    <p><strong>@Model.Dimension.Name</strong> · @Model.Dimension.Units</p>
+    <form method="post">
+        <input type="hidden" asp-for="Dimension.DimensionID" />
+        <button type="submit" class="btn btn-danger">Archive</button>
+        <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+    </form>
+</div>

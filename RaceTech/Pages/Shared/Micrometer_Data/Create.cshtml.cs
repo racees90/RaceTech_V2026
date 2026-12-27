@@ -43,6 +43,7 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
             AuditStamp.MarkCreated(Micrometer, AuditStamp.ResolveUserName(User));
             _context.Micrometer.Add(Micrometer);
             await _context.SaveChangesAsync().ConfigureAwait(false);
+            LabCatalogSeeder.BackfillMicrometers(_context);
 
             return RedirectToPage("./Index");
         }

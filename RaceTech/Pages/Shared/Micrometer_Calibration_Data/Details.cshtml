@@ -1,9 +1,7 @@
 ﻿@page
 @model RaceTech.Pages.Shared.Micrometer_Calibration_Data.DetailsModel
-
 @{
-    ViewData["Title"] = "Details";
-    Layout = "~/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Certificate of Calibration";
     var customer = Model.Micrometer_Calibration.Customer;
     var micrometer = Model.Micrometer_Calibration.Micrometer;
     var points = Model.PointStats ?? Array.Empty<RaceTech.Services.CalibrationPointStats>();
@@ -17,140 +15,70 @@
     };
 }
 
-<div>
-    <table class="align-content-center">
-        <tr>
-            <th><img src="~/images/racetech.gif" width="200" height="100" /></th>
-            <th>
-                <h1>CERTIFICATE OF CALIBRATION</h1>
-            </th>
-        </tr>
-    </table>
-    <center><h4> Micrometer Calibration</h4></center>
-</div>
+<article class="certificate surface">
+    <header class="certificate-head">
+        <div>
+            <p class="eyebrow">RaceTech Metrology Lab</p>
+            <h1>CERTIFICATE OF CALIBRATION</h1>
+            <p class="lede">Micrometer Calibration</p>
+        </div>
+    </header>
 
-<hr />
-
-<div>
-    <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Micrometer_Calibration.CalDate)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Micrometer_Calibration.CalDate)
-        </dd>
-        <dt class="col-sm-2">Created by</dt>
-        <dd class="col-sm-10 audit-meta">
-            @(string.IsNullOrWhiteSpace(Model.Micrometer_Calibration.CreatedBy) ? "—" : Model.Micrometer_Calibration.CreatedBy)
-        </dd>
-        <dt class="col-sm-2">Updated by</dt>
-        <dd class="col-sm-10 audit-meta">
-            @(string.IsNullOrWhiteSpace(Model.Micrometer_Calibration.UpdatedBy) ? "—" : Model.Micrometer_Calibration.UpdatedBy)
-        </dd>
+    <dl class="detail-grid">
+        <div>
+            <dt>@Html.DisplayNameFor(model => model.Micrometer_Calibration.CalDate)</dt>
+            <dd class="mono">@Html.DisplayFor(model => model.Micrometer_Calibration.CalDate)</dd>
+        </div>
+        <div>
+            <dt>Created by</dt>
+            <dd class="audit-meta">@(string.IsNullOrWhiteSpace(Model.Micrometer_Calibration.CreatedBy) ? "—" : Model.Micrometer_Calibration.CreatedBy)</dd>
+        </div>
+        <div>
+            <dt>Updated by</dt>
+            <dd class="audit-meta">@(string.IsNullOrWhiteSpace(Model.Micrometer_Calibration.UpdatedBy) ? "—" : Model.Micrometer_Calibration.UpdatedBy)</dd>
+        </div>
     </dl>
-</div>
-<br />
 
-<div>
-    <div class="card-columns" style="position:center">
-        <div class="row">
-            <div class="card bg-light mb-4" style="max-width: 20rem;">
-                <div class="card-header">Customer:</div>
-                <div class="card-body">
-                    <table cellspacing="250">
-                        <tr>
-                            <th scope="row">Name:</th>
-                            <td>@(customer?.CustomerName ?? Model.Micrometer_Calibration.CustomerName ?? "Customer record unavailable")</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Identification:</th>
-                            <td align="center">@(customer?.CustomerID.ToString() ?? Model.Micrometer_Calibration.CustomerID.ToString())</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Address:</th>
-                            <td>@(customer?.CustomerAddress ?? "—")</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <br />
-        <br />
-
-        <div class="card bg-light mb-4" style="max-width: 20rem;">
-            <div class="card-header">Gage information:</div>
-            <div class="card-body">
-                <table cellspacing="250">
-                    <tr>
-                        <th scope="row">Identification:</th>
-                        <td>@(micrometer?.MicrometerID ?? Model.Micrometer_Calibration.MicrometerID ?? "Micrometer record unavailable")</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Range:</th>
-                        <td align="center">@(micrometer?.Range ?? "—")</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Serial:</th>
-                        <td>@(micrometer?.Serial ?? "—")</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
+    <div class="split-grid">
+        <section>
+            <h2>Customer</h2>
+            <p>@(customer?.CustomerName ?? Model.Micrometer_Calibration.CustomerName ?? "Customer record unavailable")</p>
+            <p class="muted">ID @(customer?.CustomerID.ToString() ?? Model.Micrometer_Calibration.CustomerID.ToString()) · @(customer?.CustomerAddress ?? "—")</p>
+        </section>
+        <section>
+            <h2>Gage information</h2>
+            <p class="mono">@(micrometer?.MicrometerID ?? Model.Micrometer_Calibration.MicrometerID ?? "Micrometer record unavailable")</p>
+            <p class="muted">Range @(micrometer?.Range ?? "—") · Serial @(micrometer?.Serial ?? "—")</p>
+        </section>
     </div>
-</div>
 
-<br />
-
-<center><h4> Standard Utilized </h4></center>
-<hr />
-<table class="table">
-    <thead class="thead-light">
-        <tr>
-            <th scope="col">Identification</th>
-            <th scope="col">Model</th>
-            <th scope="col">Serial</th>
-            <th scope="col">Traceability</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <th> Standard Block</th>
-            <th> Mitytoyo </th>
-            <td> Mit-0123 </td>
-            <td> Nist-0123 </td>
-        </tr>
-    </tbody>
-</table>
-
-<center><h4> Calibration Data Result </h4></center>
-<hr />
-
-<table class="table">
-    <thead class="thead-light">
-        <tr class="text-center">
-            <th scope="col">Test Point</th>
-            <th scope="col">Nominal value (in)</th>
-            <th scope="col">Measured Value (in)</th>
-            <th scope="col">Measured Uncertainty (in)</th>
-        </tr>
-    </thead>
-    <tbody>
-        @for (var i = 0; i < points.Length; i++)
-        {
-            var point = points[i];
-            <tr class="text-center" data-test-point="@point.PointNumber">
-                <th scope="row">@point.PointNumber</th>
-                <td>@nominals[i]</td>
-                <td>@point.Mean</td>
-                <td data-uncertainty-point="@point.PointNumber">@point.StandardDeviation</td>
+    <h2>Calibration Data Result</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Test Point</th>
+                <th>Nominal value (in)</th>
+                <th>Measured Value (in)</th>
+                <th>Measured Uncertainty (in)</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < points.Length; i++)
+            {
+                var point = points[i];
+                <tr data-test-point="@point.PointNumber">
+                    <th scope="row">@point.PointNumber</th>
+                    <td class="mono">@nominals[i]</td>
+                    <td class="mono">@point.Mean</td>
+                    <td class="mono" data-uncertainty-point="@point.PointNumber">@point.StandardDeviation</td>
+                </tr>
+            }
+        </tbody>
+    </table>
 
-<div class="d-print-none">
-    <a asp-page="./Edit" asp-route-id="@Model.Micrometer_Calibration.ID" class="btn btn-light">Edit</a>
-    <a asp-page="./Index" class="btn btn-light">Back to List</a>
-    <a asp-page="./Details" asp-route-id="@Model.Micrometer_Calibration.ID" onclick=" window.print() " class="btn btn-info"> print </a>
-</div>
+    <div class="form-actions d-print-none">
+        <a asp-page="./Edit" asp-route-id="@Model.Micrometer_Calibration.ID" class="btn btn-ghost">Edit</a>
+        <a asp-page="./Index" class="btn btn-ghost">Back to List</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+    </div>
+</article>

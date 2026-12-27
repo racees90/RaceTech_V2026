@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using RaceTech.Services;
 
 namespace RaceTech.Data
 {
@@ -45,6 +46,7 @@ namespace RaceTech.Data
                 // so existing local databases pick up new audit/sync columns.
                 db.Database.EnsureCreated();
                 SchemaUpgrade.Apply(db);
+                LabCatalogSeeder.Seed(db);
                 logger.LogInformation(
                     "{Provider} database is ready.",
                     db.Database.IsSqlite() ? "SQLite" : "PostgreSQL");
@@ -53,6 +55,7 @@ namespace RaceTech.Data
 
             db.Database.Migrate();
             SchemaUpgrade.Apply(db);
+            LabCatalogSeeder.Seed(db);
             logger.LogInformation("SQL Server migrations applied.");
         }
     }

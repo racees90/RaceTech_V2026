@@ -1,0 +1,86 @@
+@page
+@model RaceTech.Pages.Shared.Calibration_Data.CreateModel
+@{
+    ViewData["Title"] = "New Calibration";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Lab records</p>
+        <h1>New Calibration</h1>
+        <p class="lede">Record nominal references, measured readings, and automatic Pass/Fail.</p>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post" data-offline-entity="InstrumentCalibration">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="Calibration.CustomerID"></label>
+                <select asp-for="Calibration.CustomerID" class="form-control" asp-items="Model.CustomerList">
+                    <option value="">-- Select Customer --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.InstrumentID"></label>
+                <select asp-for="Calibration.InstrumentID" class="form-control" asp-items="Model.InstrumentList">
+                    <option value="">-- Select Instrument --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.CalDate"></label>
+                <input asp-for="Calibration.CalDate" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.Tolerance"></label>
+                <input asp-for="Calibration.Tolerance" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.Unit"></label>
+                <input asp-for="Calibration.Unit" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.Technician"></label>
+                <input asp-for="Calibration.Technician" class="form-control" />
+            </div>
+        </div>
+
+        <h2>Calibration points</h2>
+        <table class="table" id="cal-points">
+            <thead>
+                <tr>
+                    <th>Point</th>
+                    <th>Nominal</th>
+                    <th>Reading 1</th>
+                    <th>Reading 2</th>
+                    <th>Reading 3</th>
+                </tr>
+            </thead>
+            <tbody>
+            @for (var i = 0; i < Model.Points.Count; i++)
+            {
+                <tr>
+                    <td>
+                        @(i + 1)
+                        <input type="hidden" asp-for="Points[i].PointNumber" value="@(i + 1)" />
+                    </td>
+                    <td><input asp-for="Points[i].Nominal" class="form-control mono" /></td>
+                    <td><input asp-for="Points[i].Reading1" class="form-control mono" /></td>
+                    <td><input asp-for="Points[i].Reading2" class="form-control mono" /></td>
+                    <td><input asp-for="Points[i].Reading3" class="form-control mono" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+
+        <div class="form-group">
+            <label asp-for="Calibration.Notes"></label>
+            <textarea asp-for="Calibration.Notes" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Calibration</button>
+            <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
