@@ -9,10 +9,13 @@
         <p class="eyebrow">Lab records</p>
         <h1>Customers</h1>
     </div>
-    <div class="page-actions">
-        <a asp-page="Create" class="btn btn-primary">Add Customer</a>
-        <a asp-page="/Shared/Calibration_Data/Create" class="btn btn-ghost">New Calibration</a>
-    </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a asp-page="Create" class="btn btn-primary">Add Customer</a>
+            <a asp-page="/Shared/Calibration_Data/Create" class="btn btn-ghost">New Calibration</a>
+        </div>
+    }
 </div>
 
 <div class="toolbar">
@@ -43,9 +46,15 @@
                     <td class="mono">@item.EnrollmentCustomer.ToString("yyyy-MM-dd")</td>
                     <td class="audit-meta">@(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)</td>
                     <td class="row-actions">
-                        <a asp-page="./Edit" asp-route-id="@item.CustomerID">Edit</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Edit" asp-route-id="@item.CustomerID">Edit</a>
+                        }
                         <a asp-page="./Details" asp-route-id="@item.CustomerID">Details</a>
-                        <a asp-page="./Delete" asp-route-id="@item.CustomerID">Delete</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Delete" asp-route-id="@item.CustomerID">Delete</a>
+                        }
                     </td>
                 </tr>
             }

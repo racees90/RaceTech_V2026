@@ -11,9 +11,15 @@
         <p class="lede">@Model.Dimension.Description</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-primary" asp-page="/Shared/Instrument_Data/Create" asp-route-dimensionId="@Model.Dimension.DimensionID">Add Instrument</a>
-        <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create" asp-route-dimensionId="@Model.Dimension.DimensionID">Add Tool Type</a>
-        <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Dimension.DimensionID">Edit</a>
+        @if (!User.IsInRole("Customer"))
+        {
+            <a class="btn btn-primary" asp-page="/Shared/Instrument_Data/Create" asp-route-dimensionId="@Model.Dimension.DimensionID">Add Instrument</a>
+        }
+        @if (Model.CanManageCatalog)
+        {
+            <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create" asp-route-dimensionId="@Model.Dimension.DimensionID">Add Tool Type</a>
+            <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Dimension.DimensionID">Edit</a>
+        }
     </div>
 </div>
 

@@ -10,10 +10,13 @@
         <h1>Dimensions</h1>
         <p class="lede">Create, edit, and archive measurement disciplines without code changes.</p>
     </div>
-    <div class="page-actions">
-        <a class="btn btn-primary" asp-page="Create">Add Dimension</a>
-        <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create">Add Tool Type</a>
-    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="Create">Add Dimension</a>
+            <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create">Add Tool Type</a>
+        </div>
+    }
 </div>
 
 <div class="toolbar">
@@ -56,7 +59,10 @@
                 <td><span class="badge @(item.IsActive ? "badge-pass" : "badge-muted")">@(item.IsActive ? "Active" : "Archived")</span></td>
                 <td class="row-actions">
                     <a asp-page="./Details" asp-route-id="@item.DimensionID">Details</a>
-                    <a asp-page="./Edit" asp-route-id="@item.DimensionID">Edit</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.DimensionID">Edit</a>
+                    }
                 </td>
             </tr>
         }

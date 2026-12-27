@@ -10,7 +10,10 @@
         <h1>Micrometer Calibrations</h1>
     </div>
     <div class="page-actions">
-        <a asp-page="Create" class="btn btn-primary">Create New Calibration</a>
+        @if (Model.CanWrite)
+        {
+            <a asp-page="Create" class="btn btn-primary">Create New Calibration</a>
+        }
         <a asp-page="/Shared/Calibration_Data/Index" class="btn btn-ghost">All instrument calibrations</a>
     </div>
 </div>
@@ -39,9 +42,15 @@
                     <td class="mono">@(item.Micrometer?.MicrometerID ?? item.MicrometerID ?? "—")</td>
                     <td class="audit-meta">@(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)</td>
                     <td class="row-actions">
-                        <a asp-page="./Edit" asp-route-id="@item.ID">Edit</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Edit" asp-route-id="@item.ID">Edit</a>
+                        }
                         <a asp-page="./Details" asp-route-id="@item.ID">Details</a>
-                        <a asp-page="./Delete" asp-route-id="@item.ID">Delete</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Delete" asp-route-id="@item.ID">Delete</a>
+                        }
                         <a asp-page="./Data" asp-route-id="@item.ID">Data</a>
                     </td>
                 </tr>

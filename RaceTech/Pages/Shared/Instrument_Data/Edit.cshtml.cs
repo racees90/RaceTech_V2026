@@ -10,14 +10,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Instrument_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public EditModel(RaceTech.Data.ApplicationDbContext context)
+        public EditModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -40,6 +42,12 @@ namespace RaceTech.Pages.Shared.Instrument_Data
                 return NotFound();
             }
 
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewInstrument(Instrument, access))
+            {
+                return Forbid();
+            }
+
             await LoadListsAsync();
             return Page();
         }
@@ -56,6 +64,12 @@ namespace RaceTech.Pages.Shared.Instrument_Data
             if (existing == null)
             {
                 return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewInstrument(existing, access))
+            {
+                return Forbid();
             }
 
             existing.DimensionID = Instrument.DimensionID;
@@ -80,7 +94,8 @@ namespace RaceTech.Pages.Shared.Instrument_Data
         {
             var dimensions = await _context.Dimension.AsNoTracking().OrderBy(d => d.Name).ToListAsync();
             var types = await _context.InstrumentType.AsNoTracking().OrderBy(t => t.Name).ToListAsync();
-            var customers = await _context.Customer.AsNoTracking().OrderBy(c => c.CustomerName).ToListAsync();
+            var access = await _access.GetAsync(User);
+            var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access).OrderBy(c => c.CustomerName).ToListAsync();
             DimensionList = new SelectList(dimensions, "DimensionID", "Name", Instrument?.DimensionID);
             TypeList = new SelectList(types, "InstrumentTypeID", "Name", Instrument?.InstrumentTypeID);
             CustomerList = new SelectList(customers, "CustomerID", "CustomerName", Instrument?.CustomerID);

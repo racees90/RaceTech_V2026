@@ -7,7 +7,7 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Customer_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class CreateModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;

@@ -77,7 +77,10 @@
     </table>
 
     <div class="form-actions d-print-none">
-        <a asp-page="./Edit" asp-route-id="@Model.Micrometer_Calibration.ID" class="btn btn-ghost">Edit</a>
+        @if (Model.CanWrite)
+        {
+            <a asp-page="./Edit" asp-route-id="@Model.Micrometer_Calibration.ID" class="btn btn-ghost">Edit</a>
+        }
         <a asp-page="./Index" class="btn btn-ghost">Back to List</a>
         <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
     </div>

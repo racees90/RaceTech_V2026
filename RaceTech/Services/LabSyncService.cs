@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Data;
 using RaceTech.Models;
@@ -19,17 +20,37 @@ namespace RaceTech.Services
         };
 
         private readonly ApplicationDbContext _context;
+        private readonly LabAccessService _access;
+        private LabAccess _currentAccess;
 
-        public LabSyncService(ApplicationDbContext context)
+        public LabSyncService(ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
-        public async Task<SyncBatchResponse> ApplyBatchAsync(SyncBatchRequest request, string userName)
+        public async Task<SyncBatchResponse> ApplyBatchAsync(SyncBatchRequest request, string userName, ClaimsPrincipal user = null)
         {
             var response = new SyncBatchResponse();
             if (request?.Items == null || request.Items.Count == 0)
             {
+                return response;
+            }
+
+            _currentAccess = user == null ? null : await _access.GetAsync(user).ConfigureAwait(false);
+            if (_currentAccess != null && !_currentAccess.CanWrite)
+            {
+                foreach (var item in request.Items)
+                {
+                    response.Results.Add(new SyncItemResult
+                    {
+                        ClientSyncId = item?.ClientSyncId,
+                        EntityType = item?.EntityType,
+                        Status = "error",
+                        Error = "Customer accounts cannot sync write operations."
+                    });
+                }
+
                 return response;
             }
 
@@ -39,6 +60,16 @@ namespace RaceTech.Services
             }
 
             return response;
+        }
+
+        private bool Owns(string createdBy)
+        {
+            if (_currentAccess == null || _currentAccess.IsAdmin)
+            {
+                return true;
+            }
+
+            return string.Equals(createdBy, _currentAccess.UserName, StringComparison.OrdinalIgnoreCase);
         }
 
         private static IEnumerable<SyncItemRequest> OrderItems(IEnumerable<SyncItemRequest> items)
@@ -109,6 +140,17 @@ namespace RaceTech.Services
 
             try
             {
+                if (string.Equals(item.EntityType, "Dimension", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(item.EntityType, "InstrumentType", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_currentAccess != null && !_currentAccess.CanManageCatalog)
+                    {
+                        result.Status = "error";
+                        result.Error = "Only an Admin can sync catalog changes.";
+                        return result;
+                    }
+                }
+
                 if (string.Equals(item.EntityType, "Dimension", StringComparison.OrdinalIgnoreCase))
                 {
                     return await ApplyDimensionAsync(item, operation, userName).ConfigureAwait(false);
@@ -163,6 +205,11 @@ namespace RaceTech.Services
                 .FirstOrDefaultAsync(c => c.ClientSyncId == item.ClientSyncId)
                 .ConfigureAwait(false);
 
+            if (existing != null && !Owns(existing.CreatedBy))
+            {
+                throw new InvalidOperationException("You cannot sync another technician's customer.");
+            }
+
             if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
             {
                 return Duplicate("Customer", item.ClientSyncId, existing.CustomerID.ToString(CultureInfo.InvariantCulture));
@@ -196,6 +243,11 @@ namespace RaceTech.Services
             var existingBySync = await _context.Micrometer
                 .FirstOrDefaultAsync(m => m.ClientSyncId == item.ClientSyncId)
                 .ConfigureAwait(false);
+
+            if (existingBySync != null && !Owns(existingBySync.CreatedBy))
+            {
+                throw new InvalidOperationException("You cannot sync another technician's micrometer.");
+            }
 
             if (existingBySync != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
             {
@@ -256,6 +308,11 @@ namespace RaceTech.Services
                 .FirstOrDefaultAsync(c => c.ClientSyncId == item.ClientSyncId)
                 .ConfigureAwait(false);
 
+            if (existing != null && !Owns(existing.CreatedBy))
+            {
+                throw new InvalidOperationException("You cannot sync another technician's calibration.");
+            }
+
             if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
             {
                 return Duplicate("Calibration", item.ClientSyncId, existing.ID.ToString(CultureInfo.InvariantCulture));
@@ -273,13 +330,23 @@ namespace RaceTech.Services
                 throw new InvalidOperationException("The selected customer does not exist on the server yet.");
             }
 
-            var micrometerExists = await _context.Micrometer
+            if (!Owns(customer.CreatedBy) && _currentAccess != null && !_currentAccess.IsAdmin)
+            {
+                throw new InvalidOperationException("You cannot sync a calibration for another technician's customer.");
+            }
+
+            var micrometer = await _context.Micrometer
                 .AsNoTracking()
-                .AnyAsync(m => m.MicrometerID == payload.MicrometerID)
+                .FirstOrDefaultAsync(m => m.MicrometerID == payload.MicrometerID)
                 .ConfigureAwait(false);
-            if (!micrometerExists)
+            if (micrometer == null)
             {
                 throw new InvalidOperationException("The selected micrometer does not exist on the server yet.");
+            }
+
+            if (!Owns(micrometer.CreatedBy) && _currentAccess != null && !_currentAccess.IsAdmin)
+            {
+                throw new InvalidOperationException("You cannot sync a calibration for another technician's micrometer.");
             }
 
             payload.CustomerName = customer.CustomerName;
@@ -411,6 +478,11 @@ namespace RaceTech.Services
             var existing = await _context.Instrument
                 .FirstOrDefaultAsync(i => i.ClientSyncId == item.ClientSyncId)
                 .ConfigureAwait(false);
+            if (existing != null && !Owns(existing.CreatedBy))
+            {
+                throw new InvalidOperationException("You cannot sync another technician's instrument.");
+            }
+
             if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
             {
                 return Duplicate("Instrument", item.ClientSyncId, existing.InstrumentID);
@@ -467,6 +539,11 @@ namespace RaceTech.Services
                 .Include(c => c.Points)
                 .FirstOrDefaultAsync(c => c.ClientSyncId == item.ClientSyncId)
                 .ConfigureAwait(false);
+            if (existing != null && !Owns(existing.CreatedBy))
+            {
+                throw new InvalidOperationException("You cannot sync another technician's calibration.");
+            }
+
             if (existing != null && string.Equals(operation, "create", StringComparison.OrdinalIgnoreCase))
             {
                 return Duplicate("InstrumentCalibration", item.ClientSyncId, existing.ID.ToString(CultureInfo.InvariantCulture));
@@ -483,6 +560,12 @@ namespace RaceTech.Services
             if (customer == null || instrument == null)
             {
                 throw new InvalidOperationException("The selected customer or instrument does not exist on the server yet.");
+            }
+
+            if (_currentAccess != null && !_currentAccess.IsAdmin
+                && (!Owns(customer.CreatedBy) || !Owns(instrument.CreatedBy)))
+            {
+                throw new InvalidOperationException("You cannot sync a calibration for another technician's records.");
             }
 
             var inputs = payload.Points ?? new List<CalibrationPointInput>();

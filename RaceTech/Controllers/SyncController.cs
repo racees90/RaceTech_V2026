@@ -33,8 +33,13 @@ namespace RaceTech.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Batch([FromBody] SyncBatchRequest request)
         {
+            if (User.IsInRole("Customer") && !User.IsInRole("Admin") && !User.IsInRole("Technician"))
+            {
+                return Forbid();
+            }
+
             var userName = AuditStamp.ResolveUserName(User);
-            var response = await _syncService.ApplyBatchAsync(request, userName).ConfigureAwait(false);
+            var response = await _syncService.ApplyBatchAsync(request, userName, User).ConfigureAwait(false);
             return Ok(response);
         }
     }

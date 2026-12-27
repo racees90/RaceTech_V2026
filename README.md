@@ -107,6 +107,17 @@ Calibrations queued offline still need a customer and instrument or micrometer t
 
 On startup, empty catalogs are seeded with Dimensional, Force, and Temperature dimensions plus common tool types. Existing micrometers are copied into the Instruments catalog so dashboard counts stay complete.
 
+## Roles, Admin users, and password recovery
+
+RaceTech uses three Identity roles: `Admin`, `Technician`, and `Customer`.
+
+- The first account on a fresh database becomes `Admin`. Optional `ADMIN_EMAIL` / `ADMIN_PASSWORD` can also seed that first Admin.
+- After an Admin exists, public registration closes. Admins add users from the **Admin** tab.
+- Technicians see only records they created. Customers are view-only and limited to their linked Customer record.
+- Forgot Password / Reset Password pages are ready for SendGrid. Until email is configured, an Admin can set a temporary password.
+
+
+
 ## SQL Server
 
 Keep SQLite for local Linux work. Switch to SQL Server with environment variables:

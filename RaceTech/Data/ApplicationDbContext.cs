@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
 
 namespace RaceTech.Data
 {
-    public class ApplicationDbContext : IdentityDbContext
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
@@ -28,6 +29,7 @@ namespace RaceTech.Data
             ConfigureAuditableMicrometer(builder);
             ConfigureAuditableCalibration(builder);
             ConfigureCatalog(builder);
+            builder.Entity<ApplicationUser>().Property(e => e.LinkedCustomerId);
             ConfigurePostgreSqlDateColumns(builder);
         }
 

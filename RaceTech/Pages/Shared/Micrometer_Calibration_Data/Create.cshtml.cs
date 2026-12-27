@@ -11,14 +11,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Micrometer_Calibration_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class CreateModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public CreateModel(ApplicationDbContext context)
+        public CreateModel(ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         public SelectList CustomerList { get; set; }
@@ -74,12 +76,11 @@ namespace RaceTech.Pages.Micrometer_Calibration_Data
 
         private async Task LoadSelectListsAsync()
         {
-            var customers = await _context.Customer
-                .AsNoTracking()
+            var access = await _access.GetAsync(User);
+            var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access)
                 .OrderBy(c => c.CustomerName)
                 .ToListAsync();
-            var micrometers = await _context.Micrometer
-                .AsNoTracking()
+            var micrometers = await _access.ScopeMicrometers(_context.Micrometer.AsNoTracking(), access)
                 .OrderBy(m => m.MicrometerID)
                 .ToListAsync();
 

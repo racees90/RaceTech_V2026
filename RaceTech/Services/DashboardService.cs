@@ -16,13 +16,24 @@ namespace RaceTech.Services
             _context = context;
         }
 
-        public async Task<DashboardSnapshot> LoadAsync()
+        public Task<DashboardSnapshot> LoadAsync()
+        {
+            return LoadAsync(null, null);
+        }
+
+        public async Task<DashboardSnapshot> LoadAsync(LabAccess access, LabAccessService accessService)
         {
             var today = DateTime.Today;
-            var instruments = await _context.Instrument
+            var instrumentQuery = _context.Instrument
                 .AsNoTracking()
                 .Include(i => i.Dimension)
-                .Where(i => i.IsActive)
+                .Where(i => i.IsActive);
+            if (access != null && accessService != null)
+            {
+                instrumentQuery = accessService.ScopeInstruments(instrumentQuery, access);
+            }
+
+            var instruments = await instrumentQuery
                 .ToListAsync()
                 .ConfigureAwait(false);
 
@@ -33,19 +44,31 @@ namespace RaceTech.Services
                 .ToListAsync()
                 .ConfigureAwait(false);
 
-            var instrumentCals = await _context.InstrumentCalibration
+            var instrumentCalQuery = _context.InstrumentCalibration
                 .AsNoTracking()
                 .Include(c => c.Instrument)
                 .Include(c => c.Dimension)
                 .Include(c => c.Customer)
+                .AsQueryable();
+            var micrometerCalQuery = _context.Micrometer_Calibration
+                .AsNoTracking()
+                .Include(c => c.Customer)
+                .AsQueryable();
+            var customerQuery = _context.Customer.AsNoTracking().AsQueryable();
+            if (access != null && accessService != null)
+            {
+                instrumentCalQuery = accessService.ScopeInstrumentCalibrations(instrumentCalQuery, access);
+                micrometerCalQuery = accessService.ScopeMicrometerCalibrations(micrometerCalQuery, access);
+                customerQuery = accessService.ScopeCustomers(customerQuery, access);
+            }
+
+            var instrumentCals = await instrumentCalQuery
                 .OrderByDescending(c => c.CalDate)
                 .ThenByDescending(c => c.ID)
                 .ToListAsync()
                 .ConfigureAwait(false);
 
-            var micrometerCals = await _context.Micrometer_Calibration
-                .AsNoTracking()
-                .Include(c => c.Customer)
+            var micrometerCals = await micrometerCalQuery
                 .OrderByDescending(c => c.CalDate)
                 .ThenByDescending(c => c.ID)
                 .ToListAsync()
@@ -55,7 +78,7 @@ namespace RaceTech.Services
             {
                 TotalInstruments = instruments.Count,
                 ActiveDimensions = dimensions.Count,
-                TotalCustomers = await _context.Customer.CountAsync().ConfigureAwait(false),
+                TotalCustomers = await customerQuery.CountAsync().ConfigureAwait(false),
                 CalibrationsCompleted = instrumentCals.Count + micrometerCals.Count
             };
 

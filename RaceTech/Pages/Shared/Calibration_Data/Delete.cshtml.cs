@@ -4,17 +4,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Calibration_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class DeleteModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DeleteModel(RaceTech.Data.ApplicationDbContext context)
+        public DeleteModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -23,7 +26,13 @@ namespace RaceTech.Pages.Shared.Calibration_Data
         public async Task<IActionResult> OnGetAsync(int? id)
         {
             Calibration = await _context.InstrumentCalibration.AsNoTracking().FirstOrDefaultAsync(c => c.ID == id);
-            return Calibration == null ? NotFound() : Page();
+            if (Calibration == null)
+            {
+                return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            return _access.CanViewInstrumentCalibration(Calibration, access) ? Page() : Forbid();
         }
 
         public async Task<IActionResult> OnPostAsync(int? id)
@@ -31,6 +40,12 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             var existing = await _context.InstrumentCalibration.Include(c => c.Points).FirstOrDefaultAsync(c => c.ID == id);
             if (existing != null)
             {
+                var access = await _access.GetAsync(User);
+                if (!_access.CanViewInstrumentCalibration(existing, access))
+                {
+                    return Forbid();
+                }
+
                 _context.CalibrationPoint.RemoveRange(existing.Points);
                 _context.InstrumentCalibration.Remove(existing);
                 await _context.SaveChangesAsync();

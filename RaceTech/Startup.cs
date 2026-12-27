@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using RaceTech.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Data;
@@ -59,8 +61,9 @@ namespace RaceTech
                 .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
                 .SetApplicationName("RaceTech");
 
-            services.AddDefaultIdentity<IdentityUser>(options =>
+            services.AddDefaultIdentity<ApplicationUser>(options =>
                 options.SignIn.RequireConfirmedAccount = false)
+                .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders();
 
@@ -69,6 +72,7 @@ namespace RaceTech
                 Configuration.GetSection("AuthMessageSenderOptions"));
             services.AddScoped<LabSyncService>();
             services.AddScoped<DashboardService>();
+            services.AddScoped<LabAccessService>();
 
             services.AddAntiforgery(options =>
             {
@@ -86,10 +90,16 @@ namespace RaceTech
                 options.Conventions.AuthorizeFolder("/Shared/Instrument_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Calibration_Data");
                 options.Conventions.AuthorizePage("/Search");
+                options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
                 options.Conventions.AuthorizePage("/Shared/Index");
                 options.Conventions.AllowAnonymousToPage("/Index");
                 options.Conventions.AllowAnonymousToPage("/Privacy");
                 options.Conventions.AllowAnonymousToPage("/Error");
+            });
+
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy("AdminOnly", policy => policy.RequireRole(LabRoles.Admin));
             });
 
             services.AddHealthChecks()
@@ -190,6 +200,7 @@ namespace RaceTech
             });
 
             DatabaseStartup.Initialize(app);
+            IdentityBootstrap.Seed(app);
         }
 
         private static bool IsApiRequest(HttpRequest request)

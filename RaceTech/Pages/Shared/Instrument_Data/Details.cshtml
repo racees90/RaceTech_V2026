@@ -10,10 +10,13 @@
         <h1>@Model.Instrument.InstrumentID</h1>
         <p class="lede">@Model.Instrument.Manufacturer @Model.Instrument.Model · SN @Model.Instrument.Serial</p>
     </div>
-    <div class="page-actions">
-        <a class="btn btn-primary" asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@Model.Instrument.InstrumentID">New Calibration</a>
-        <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Instrument.InstrumentID">Edit</a>
-    </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@Model.Instrument.InstrumentID">New Calibration</a>
+            <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Instrument.InstrumentID">Edit</a>
+        </div>
+    }
 </div>
 
 <div class="metric-grid compact">

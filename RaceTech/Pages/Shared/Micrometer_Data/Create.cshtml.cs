@@ -8,7 +8,7 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class CreateModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;

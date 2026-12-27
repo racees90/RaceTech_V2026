@@ -11,7 +11,10 @@
         <p class="lede">Multi-point certificates for every instrument and dimension.</p>
     </div>
     <div class="page-actions">
-        <a class="btn btn-primary" asp-page="Create">New Calibration</a>
+        @if (Model.CanWrite)
+        {
+            <a class="btn btn-primary" asp-page="Create">New Calibration</a>
+        }
         <a class="btn btn-ghost" asp-page="/Shared/Micrometer_Calibration_Data/Index">Micrometer certificates</a>
     </div>
 </div>
@@ -68,7 +71,10 @@
                 <td>@(item.Technician ?? item.CreatedBy)</td>
                 <td class="row-actions">
                     <a asp-page="./Details" asp-route-id="@item.ID">Certificate</a>
-                    <a asp-page="./Edit" asp-route-id="@item.ID">Edit</a>
+                    @if (Model.CanWrite)
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.ID">Edit</a>
+                    }
                 </td>
             </tr>
         }

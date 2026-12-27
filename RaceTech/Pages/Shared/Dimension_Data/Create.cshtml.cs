@@ -8,7 +8,7 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Dimension_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class CreateModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;

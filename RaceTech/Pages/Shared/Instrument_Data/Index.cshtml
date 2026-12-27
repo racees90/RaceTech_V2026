@@ -10,10 +10,13 @@
         <h1>Instruments</h1>
         <p class="lede">Calipers, gauges, thermometers, and every other tool in the lab.</p>
     </div>
-    <div class="page-actions">
-        <a class="btn btn-primary" asp-page="Create">Add Instrument</a>
-        <a class="btn btn-ghost" asp-page="/Shared/Calibration_Data/Create">New Calibration</a>
-    </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="Create">Add Instrument</a>
+            <a class="btn btn-ghost" asp-page="/Shared/Calibration_Data/Create">New Calibration</a>
+        </div>
+    }
 </div>
 
 <div class="toolbar">
@@ -75,8 +78,11 @@
                 <td class="mono">@(item.NextDueDate?.ToString("yyyy-MM-dd") ?? "—")</td>
                 <td><span class="badge badge-due-@due.Replace(" ", "-").ToLowerInvariant()">@due</span></td>
                 <td class="row-actions">
-                    <a asp-page="./Edit" asp-route-id="@item.InstrumentID">Edit</a>
-                    <a asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@item.InstrumentID">Calibrate</a>
+                    @if (Model.CanWrite)
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.InstrumentID">Edit</a>
+                        <a asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@item.InstrumentID">Calibrate</a>
+                    }
                 </td>
             </tr>
         }

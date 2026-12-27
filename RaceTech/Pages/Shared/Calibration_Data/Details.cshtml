@@ -62,7 +62,10 @@
 
     <div class="form-actions d-print-none">
         <button type="button" class="btn btn-primary" onclick="window.print()">Print certificate</button>
-        <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@cal.ID">Edit</a>
+        @if (Model.CanWrite)
+        {
+            <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@cal.ID">Edit</a>
+        }
         <a class="btn btn-ghost" asp-page="./Index">Back to list</a>
     </div>
 </article>

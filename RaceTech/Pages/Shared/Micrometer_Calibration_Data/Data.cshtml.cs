@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
 {
@@ -11,10 +12,12 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
     public class DataModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DataModel(RaceTech.Data.ApplicationDbContext context)
+        public DataModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         public Micrometer_Calibration Micrometer_Calibration { get; set; }
@@ -37,6 +40,12 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
             if (Micrometer_Calibration == null)
             {
                 return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewMicrometerCalibration(Micrometer_Calibration, access))
+            {
+                return Forbid();
             }
 
             return Page();

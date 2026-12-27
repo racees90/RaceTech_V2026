@@ -10,10 +10,13 @@
         <h1>Micrometers</h1>
         <p class="lede">Existing micrometer records stay available alongside the multi-tool catalog.</p>
     </div>
-    <div class="page-actions">
-        <a asp-page="Create" class="btn btn-primary">Create New Micrometer</a>
-        <a asp-page="/Shared/Micrometer_Calibration_Data/Create" class="btn btn-ghost">Add New Calibration</a>
-    </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a asp-page="Create" class="btn btn-primary">Create New Micrometer</a>
+            <a asp-page="/Shared/Micrometer_Calibration_Data/Create" class="btn btn-ghost">Add New Calibration</a>
+        </div>
+    }
 </div>
 
 <div class="toolbar">
@@ -46,9 +49,15 @@
                     <td class="mono">@item.EnrollmentMicrometer.ToString("yyyy-MM-dd")</td>
                     <td class="audit-meta">@(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)</td>
                     <td class="row-actions">
-                        <a asp-page="./Edit" asp-route-id="@item.MicrometerID">Edit</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Edit" asp-route-id="@item.MicrometerID">Edit</a>
+                        }
                         <a asp-page="./Details" asp-route-id="@item.MicrometerID">Details</a>
-                        <a asp-page="./Delete" asp-route-id="@item.MicrometerID">Delete</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Delete" asp-route-id="@item.MicrometerID">Delete</a>
+                        }
                     </td>
                 </tr>
             }

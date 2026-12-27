@@ -12,14 +12,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Calibration_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class CreateModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public CreateModel(RaceTech.Data.ApplicationDbContext context)
+        public CreateModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -72,6 +74,12 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                 return Page();
             }
 
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewCustomer(customer, access) || !_access.CanViewInstrument(instrument, access))
+            {
+                return Forbid();
+            }
+
             var usablePoints = Points.Where(p => p != null).Take(8).ToList();
             if (usablePoints.Count == 0)
             {
@@ -107,8 +115,9 @@ namespace RaceTech.Pages.Shared.Calibration_Data
 
         private async Task LoadListsAsync()
         {
-            var customers = await _context.Customer.AsNoTracking().OrderBy(c => c.CustomerName).ToListAsync();
-            var instruments = await _context.Instrument.AsNoTracking().Where(i => i.IsActive).OrderBy(i => i.InstrumentID).ToListAsync();
+            var access = await _access.GetAsync(User);
+            var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access).OrderBy(c => c.CustomerName).ToListAsync();
+            var instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking().Where(i => i.IsActive), access).OrderBy(i => i.InstrumentID).ToListAsync();
             CustomerList = new SelectList(customers, "CustomerID", "CustomerName", Calibration?.CustomerID);
             InstrumentList = new SelectList(instruments, "InstrumentID", "InstrumentID", Calibration?.InstrumentID);
         }

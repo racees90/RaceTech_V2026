@@ -1,9 +1,16 @@
 ﻿@using Microsoft.AspNetCore.Identity
-@inject SignInManager<IdentityUser> SignInManager
+@using RaceTech.Models
+@using RaceTech.Services
+@inject SignInManager<ApplicationUser> SignInManager
+@inject LabAccessService LabAccess
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var signedIn = SignInManager.IsSignedIn(User);
     var path = Context.Request.Path.Value ?? "";
+    var isAdmin = signedIn && User.IsInRole(LabRoles.Admin);
+    var isCustomer = signedIn && User.IsInRole(LabRoles.Customer);
+    var canWrite = signedIn && !isCustomer;
+    var registrationOpen = !signedIn && !await LabAccess.AdminExistsAsync();
 }
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -27,7 +34,7 @@
         <meta name="request-verification-token" content="@tokens.RequestToken" />
     }
 </head>
-<body class="@(signedIn ? "app-signed-in" : "app-signed-out")">
+<body class="@(signedIn ? "app-signed-in" : "app-signed-out") @(isCustomer ? "is-customer-view" : "")">
     @if (signedIn)
     {
         <div class="app-shell">
@@ -47,6 +54,10 @@
                     <a class="@(path.Contains("/Customer_Data") ? "is-active" : "")" asp-page="/Shared/Customer_Data/Index">Customers</a>
                     <a class="@(path.Contains("/Micrometer_Data") ? "is-active" : "")" asp-page="/Shared/Micrometer_Data/Index">Micrometers</a>
                     <a class="@(path.Contains("/Micrometer_Calibration_Data") ? "is-active" : "")" asp-page="/Shared/Micrometer_Calibration_Data/Index">Micrometer Calibrations</a>
+                    @if (isAdmin)
+                    {
+                        <a class="@(path.Contains("/Admin") ? "is-active" : "")" asp-page="/Admin/Users/Index">Admin</a>
+                    }
                     <a class="@(path.Contains("/Privacy") ? "is-active" : "")" asp-page="/Privacy">Privacy</a>
                 </nav>
             </aside>
@@ -57,8 +68,15 @@
                         <input class="form-control" type="search" name="q" placeholder="Search instruments, customers, dimensions" />
                     </form>
                     <div class="topbar-tools">
-                        <span id="offline-sync-pill" class="status-pill is-online">Online</span>
-                        <button type="button" id="offline-sync-now" class="btn btn-ghost btn-sm">Sync now</button>
+                        @if (canWrite)
+                        {
+                            <span id="offline-sync-pill" class="status-pill is-online">Online</span>
+                            <button type="button" id="offline-sync-now" class="btn btn-ghost btn-sm">Sync now</button>
+                        }
+                        else
+                        {
+                            <span class="status-pill is-online">View only</span>
+                        }
                         <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle theme">◐</button>
                         <div class="account-menu">
                             <span class="account-name">@User.Identity.Name</span>
@@ -68,7 +86,10 @@
                         </div>
                     </div>
                 </header>
-                <div id="offline-sync-banner" class="alert d-none" role="status"></div>
+                @if (canWrite)
+                {
+                    <div id="offline-sync-banner" class="alert d-none" role="status"></div>
+                }
                 <main class="content" role="main">
                     @RenderBody()
                 </main>
@@ -86,7 +107,10 @@
             <div class="topbar-tools">
                 <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle theme">◐</button>
                 <a class="btn btn-ghost" asp-area="Identity" asp-page="/Account/Login">Login</a>
-                <a class="btn btn-primary" asp-area="Identity" asp-page="/Account/Register">Register</a>
+                @if (registrationOpen)
+                {
+                    <a class="btn btn-primary" asp-area="Identity" asp-page="/Account/Register">Register</a>
+                }
             </div>
         </header>
         <main class="auth-main" role="main">
@@ -96,9 +120,12 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    @if (signedIn)
+    @if (canWrite)
     {
         <script src="~/js/offline-sync.js" asp-append-version="true"></script>
+    }
+    @if (signedIn)
+    {
         <script src="~/js/dashboard.js" asp-append-version="true"></script>
     }
     @RenderSection("Scripts", required: false)

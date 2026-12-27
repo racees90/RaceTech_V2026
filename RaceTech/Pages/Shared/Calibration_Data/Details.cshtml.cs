@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Calibration_Data
 {
@@ -12,13 +13,16 @@ namespace RaceTech.Pages.Shared.Calibration_Data
     public class DetailsModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DetailsModel(RaceTech.Data.ApplicationDbContext context)
+        public DetailsModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         public InstrumentCalibration Calibration { get; set; }
+        public bool CanWrite { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int? id)
         {
@@ -41,6 +45,13 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                 return NotFound();
             }
 
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewInstrumentCalibration(Calibration, access))
+            {
+                return Forbid();
+            }
+
+            CanWrite = access.CanWrite;
             Calibration.Points = Calibration.Points?.OrderBy(p => p.PointNumber).ToList();
             return Page();
         }

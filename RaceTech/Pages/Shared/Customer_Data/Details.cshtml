@@ -61,6 +61,9 @@
     </dl>
 </div>
 <div>
-    <a asp-page="./Edit" asp-route-id="@Model.Customer.CustomerID">Edit</a> |
+    @if (Model.CanWrite)
+    {
+        <a asp-page="./Edit" asp-route-id="@Model.Customer.CustomerID">Edit</a> <text>|</text>
+    }
     <a asp-page="./Index">Back to List</a>
 </div>

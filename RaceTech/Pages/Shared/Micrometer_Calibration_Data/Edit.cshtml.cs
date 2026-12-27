@@ -10,14 +10,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public EditModel(RaceTech.Data.ApplicationDbContext context)
+        public EditModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -44,6 +46,12 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
                 return NotFound();
             }
 
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewMicrometerCalibration(Micrometer_Calibration, access))
+            {
+                return Forbid();
+            }
+
             await LoadSelectListsAsync();
             return Page();
         }
@@ -66,6 +74,12 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
             if (existing == null)
             {
                 return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewMicrometerCalibration(existing, access))
+            {
+                return Forbid();
             }
 
             if (!string.Equals(existing.ConcurrencyStamp, Micrometer_Calibration.ConcurrencyStamp, System.StringComparison.Ordinal))
@@ -133,12 +147,11 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
 
         private async Task LoadSelectListsAsync()
         {
-            var customers = await _context.Customer
-                .AsNoTracking()
+            var access = await _access.GetAsync(User);
+            var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access)
                 .OrderBy(c => c.CustomerName)
                 .ToListAsync();
-            var micrometers = await _context.Micrometer
-                .AsNoTracking()
+            var micrometers = await _access.ScopeMicrometers(_context.Micrometer.AsNoTracking(), access)
                 .OrderBy(m => m.MicrometerID)
                 .ToListAsync();
 

@@ -8,14 +8,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Instrument_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class DeleteModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DeleteModel(RaceTech.Data.ApplicationDbContext context)
+        public DeleteModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -24,7 +26,13 @@ namespace RaceTech.Pages.Shared.Instrument_Data
         public async Task<IActionResult> OnGetAsync(string id)
         {
             Instrument = await _context.Instrument.AsNoTracking().FirstOrDefaultAsync(i => i.InstrumentID == id);
-            return Instrument == null ? NotFound() : Page();
+            if (Instrument == null)
+            {
+                return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            return _access.CanViewInstrument(Instrument, access) ? Page() : Forbid();
         }
 
         public async Task<IActionResult> OnPostAsync(string id)
@@ -32,6 +40,12 @@ namespace RaceTech.Pages.Shared.Instrument_Data
             var existing = await _context.Instrument.FirstOrDefaultAsync(i => i.InstrumentID == id);
             if (existing != null)
             {
+                var access = await _access.GetAsync(User);
+                if (!_access.CanViewInstrument(existing, access))
+                {
+                    return Forbid();
+                }
+
                 existing.IsActive = false;
                 AuditStamp.MarkUpdated(existing, AuditStamp.ResolveUserName(User));
                 await _context.SaveChangesAsync();

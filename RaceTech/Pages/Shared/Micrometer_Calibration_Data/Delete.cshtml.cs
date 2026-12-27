@@ -4,17 +4,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class DeleteModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DeleteModel(RaceTech.Data.ApplicationDbContext context)
+        public DeleteModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -37,6 +40,13 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
             {
                 return NotFound();
             }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewMicrometerCalibration(Micrometer_Calibration, access))
+            {
+                return Forbid();
+            }
+
             return Page();
         }
 
@@ -51,6 +61,12 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
 
             if (Micrometer_Calibration != null)
             {
+                var access = await _access.GetAsync(User);
+                if (!_access.CanViewMicrometerCalibration(Micrometer_Calibration, access))
+                {
+                    return Forbid();
+                }
+
                 _context.Micrometer_Calibration.Remove(Micrometer_Calibration);
                 await _context.SaveChangesAsync();
             }

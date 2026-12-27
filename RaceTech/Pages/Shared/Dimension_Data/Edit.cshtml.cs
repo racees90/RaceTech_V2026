@@ -9,7 +9,7 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Dimension_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;

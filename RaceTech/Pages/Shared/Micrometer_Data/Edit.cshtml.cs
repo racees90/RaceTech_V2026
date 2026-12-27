@@ -9,14 +9,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public EditModel(RaceTech.Data.ApplicationDbContext context)
+        public EditModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -35,6 +37,13 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
             {
                 return NotFound();
             }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewOwned(Micrometer.CreatedBy, access))
+            {
+                return Forbid();
+            }
+
             return Page();
         }
 
@@ -49,6 +58,12 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
             if (existing == null)
             {
                 return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewOwned(existing.CreatedBy, access))
+            {
+                return Forbid();
             }
 
             if (!string.Equals(existing.ConcurrencyStamp, Micrometer.ConcurrencyStamp, System.StringComparison.Ordinal))

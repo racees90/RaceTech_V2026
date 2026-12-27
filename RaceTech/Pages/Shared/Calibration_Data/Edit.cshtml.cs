@@ -11,14 +11,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Calibration_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class EditModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public EditModel(RaceTech.Data.ApplicationDbContext context)
+        public EditModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -46,6 +48,12 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                 return NotFound();
             }
 
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewInstrumentCalibration(Calibration, access))
+            {
+                return Forbid();
+            }
+
             Points = (Calibration.Points ?? new List<CalibrationPoint>())
                 .OrderBy(p => p.PointNumber)
                 .Select(p => new CalibrationPointInput
@@ -69,6 +77,12 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             if (existing == null)
             {
                 return NotFound();
+            }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewInstrumentCalibration(existing, access))
+            {
+                return Forbid();
             }
 
             var customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerID == Calibration.CustomerID);
@@ -108,8 +122,9 @@ namespace RaceTech.Pages.Shared.Calibration_Data
 
         private async Task LoadListsAsync()
         {
-            var customers = await _context.Customer.AsNoTracking().OrderBy(c => c.CustomerName).ToListAsync();
-            var instruments = await _context.Instrument.AsNoTracking().OrderBy(i => i.InstrumentID).ToListAsync();
+            var access = await _access.GetAsync(User);
+            var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access).OrderBy(c => c.CustomerName).ToListAsync();
+            var instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking(), access).OrderBy(i => i.InstrumentID).ToListAsync();
             CustomerList = new SelectList(customers, "CustomerID", "CustomerName", Calibration?.CustomerID);
             InstrumentList = new SelectList(instruments, "InstrumentID", "InstrumentID", Calibration?.InstrumentID);
         }

@@ -11,14 +11,16 @@ using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Instrument_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class CreateModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public CreateModel(RaceTech.Data.ApplicationDbContext context)
+        public CreateModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -112,7 +114,8 @@ namespace RaceTech.Pages.Shared.Instrument_Data
             }
 
             var types = await typesQuery.OrderBy(t => t.Name).ToListAsync();
-            var customers = await _context.Customer.AsNoTracking().OrderBy(c => c.CustomerName).ToListAsync();
+            var access = await _access.GetAsync(User);
+            var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access).OrderBy(c => c.CustomerName).ToListAsync();
             DimensionList = new SelectList(dimensions, "DimensionID", "Name", Instrument?.DimensionID);
             TypeList = new SelectList(types, "InstrumentTypeID", "Name", Instrument?.InstrumentTypeID);
             CustomerList = new SelectList(customers, "CustomerID", "CustomerName", Instrument?.CustomerID);

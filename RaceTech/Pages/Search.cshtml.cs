@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages
 {
@@ -13,10 +14,12 @@ namespace RaceTech.Pages
     public class SearchModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public SearchModel(RaceTech.Data.ApplicationDbContext context)
+        public SearchModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty(SupportsGet = true)]
@@ -33,13 +36,13 @@ namespace RaceTech.Pages
                 return;
             }
 
+            var access = await _access.GetAsync(User);
             var term = Q.Trim();
-            Customers = await _context.Customer.AsNoTracking()
+            Customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access)
                 .Where(c => c.CustomerName.Contains(term) || c.Email.Contains(term))
                 .Take(20)
                 .ToListAsync();
-            Instruments = await _context.Instrument.AsNoTracking()
-                .Include(i => i.Dimension)
+            Instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking().Include(i => i.Dimension), access)
                 .Where(i => i.InstrumentID.Contains(term) || i.Serial.Contains(term) || (i.Model != null && i.Model.Contains(term)))
                 .Take(20)
                 .ToListAsync();
