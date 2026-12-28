@@ -154,6 +154,50 @@ namespace RaceTech.Tests
         }
 
         [Fact]
+        public async Task TechnicianCannotSyncAnotherTechniciansMicrometerById()
+        {
+            var admin = await RegisterAsync("admin.micro@racetech.test");
+            await CreateUserAsync(admin, "tech.micro.a@racetech.test", "LabUser1!", "Technician", null);
+            await CreateUserAsync(admin, "tech.micro.b@racetech.test", "LabUser1!", "Technician", null);
+
+            var techA = await LoginAsync("tech.micro.a@racetech.test", "LabUser1!");
+            await CreateMicrometerAsync(techA, "MIC-OWNED", "SN-OWNED", "0-25", "0.01", "12");
+
+            var techB = await LoginAsync("tech.micro.b@racetech.test", "LabUser1!");
+            var token = ExtractToken(await techB.GetStringAsync("/Shared/Customer_Data/Create"));
+            var sync = await PostSyncAsync(techB, token, new
+            {
+                items = new[]
+                {
+                    new
+                    {
+                        entityType = "Micrometer",
+                        operation = "update",
+                        clientSyncId = Guid.NewGuid().ToString(),
+                        payload = new
+                        {
+                            micrometerID = "MIC-OWNED",
+                            serial = "HIJACKED",
+                            range = "0-50",
+                            scale_Div = 0.01,
+                            calFrecuency = 12,
+                            enrollmentMicrometer = "2026-12-27"
+                        }
+                    }
+                }
+            });
+            Assert.Equal(HttpStatusCode.OK, sync.StatusCode);
+            using var doc = JsonDocument.Parse(await sync.Content.ReadAsStringAsync());
+            var result = doc.RootElement.GetProperty("results")[0];
+            Assert.Equal("error", result.GetProperty("status").GetString());
+            Assert.Contains("another technician", result.GetProperty("error").GetString());
+
+            var details = await techA.GetStringAsync("/Shared/Micrometer_Data/Details?id=MIC-OWNED");
+            Assert.Contains("SN-OWNED", details);
+            Assert.DoesNotContain("HIJACKED", details);
+        }
+
+        [Fact]
         public async Task CustomerIsViewOnlyAndScopedToLinkedCustomer()
         {
             var admin = await RegisterAsync("admin.view@racetech.test");
@@ -277,6 +321,23 @@ namespace RaceTech.Tests
             var match = Regex.Match(index, @"Customer_Data/Details\?id=(\d+)");
             Assert.True(match.Success);
             return match.Groups[1].Value;
+        }
+
+        private static async Task CreateMicrometerAsync(HttpClient client, string id, string serial, string range, string scale, string frequency)
+        {
+            var page = await client.GetStringAsync("/Shared/Micrometer_Data/Create");
+            var token = ExtractToken(page);
+            var response = await client.PostAsync("/Shared/Micrometer_Data/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Micrometer.MicrometerID"] = id,
+                ["Micrometer.Serial"] = serial,
+                ["Micrometer.Range"] = range,
+                ["Micrometer.Scale_Div"] = scale,
+                ["Micrometer.CalFrecuency"] = frequency,
+                ["Micrometer.EnrollmentMicrometer"] = "2026-12-27",
+                ["__RequestVerificationToken"] = token
+            }));
+            response.EnsureSuccessStatusCode();
         }
 
         private static async Task CreateInstrumentAsync(HttpClient client, string id, string customerId)

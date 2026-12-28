@@ -261,6 +261,11 @@ namespace RaceTech.Services
                 .FirstOrDefaultAsync(m => m.MicrometerID == payload.MicrometerID)
                 .ConfigureAwait(false);
 
+            if (existingById != null && !Owns(existingById.CreatedBy))
+            {
+                throw new InvalidOperationException("You cannot sync another technician's micrometer.");
+            }
+
             if (existingBySync == null && existingById == null)
             {
                 payload.ClientSyncId = item.ClientSyncId;

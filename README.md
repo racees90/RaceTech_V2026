@@ -155,7 +155,7 @@ Open [http://localhost:8080](http://localhost:8080).
 
 ```bash
 export DatabaseProvider=PostgreSQL
-export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=racetech;Username=racetech;Password=racetech'
+export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=racetech;Username=racetech;Password=your-strong-password'
 dotnet run --project RaceTech/RaceTech.csproj
 ```
 
