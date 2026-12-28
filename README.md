@@ -70,7 +70,7 @@ The app container listens on port `8080` internally and is published on host por
 APP_PORT=8088
 ```
 
-The full Ubuntu/Linux install, update, backup, and operations steps for `nasrace` are in [`SERVER_DEPLOYMENT_MANUAL.md`](SERVER_DEPLOYMENT_MANUAL.md).
+The full Ubuntu/Linux install, update, backup, and operations steps for `nasrace` are in [`SERVER_DEPLOYMENT_MANUAL.md`](SERVER_DEPLOYMENT_MANUAL.md). The preferred server path is to copy `RaceTech_V2026_Server_Deploy.zip` onto `nasrace` and unpack it, so the server does not need GitHub authentication.
 
 Compose starts:
 

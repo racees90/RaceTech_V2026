@@ -6,11 +6,11 @@ Local SQLite development is covered in `README.md`. This manual is for the share
 
 ## 1. Server Prerequisites
 
-Install Git, Docker Engine, and the Docker Compose plugin.
+Install unzip, Git, Docker Engine, and the Docker Compose plugin. Git is required only for Option B.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl git gnupg
+sudo apt-get install -y ca-certificates curl git gnupg unzip
 sudo install -m 0755 -d /etc/apt/keyrings
 . /etc/os-release
 sudo curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
@@ -31,27 +31,52 @@ docker compose version
 
 ## 2. Fresh Installation on Linux Server
 
+### Option A: Deploy from `RaceTech_V2026_Server_Deploy.zip`
+
+Use this path when `nasrace` should not need GitHub authentication. Copy the zip onto the server with `scp`, USB, or a file share, then unpack and start Compose.
+
+From a workstation that already has the zip:
+
+```bash
+scp RaceTech_V2026_Server_Deploy.zip USER@nasrace:~/
+```
+
+On `nasrace`:
+
+```bash
+unzip RaceTech_V2026_Server_Deploy.zip
+cd RaceTech_V2026
+cp .env.example .env && nano .env
+docker compose up -d --build
+sudo ufw allow 8088/tcp
+curl -i http://127.0.0.1:8088/health
+```
+
+The zip contains the application source, `Dockerfile`, `docker-compose.yml`, `.env.example`, and this manual. It does not contain `.git/`, `bin/`, `obj/`, `.env`, or local SQLite `.db` files.
+
+### Option B: Deploy from GitHub
+
 Clone the repository. Use a GitHub Personal Access Token if the server does not already have Git credentials, or sign in with the GitHub CLI.
 
 ```bash
-# Option A: GitHub CLI
+# GitHub CLI
 sudo apt-get install -y gh
 gh auth login
 gh repo clone racees90/RaceTech_V2026
 cd RaceTech_V2026
 
-# Option B: HTTPS clone with a Personal Access Token
+# HTTPS clone with a Personal Access Token
 # git clone https://<GITHUB_USERNAME>:<PERSONAL_ACCESS_TOKEN>@github.com/racees90/RaceTech_V2026.git
 # cd RaceTech_V2026
-```
 
-Check out the metrology lab branch and create `.env`:
-
-```bash
 git checkout cursor/metrology-lab-dashboard-fb18
-cp .env.example .env
-nano .env
+cp .env.example .env && nano .env
+docker compose up -d --build
+sudo ufw allow 8088/tcp
+curl -i http://127.0.0.1:8088/health
 ```
+
+### `.env` values for either option
 
 Set at least:
 
@@ -67,10 +92,9 @@ ADMIN_EMAIL=admin@lab.local
 ADMIN_PASSWORD=choose-a-strong-admin-password
 ```
 
-Build and start. Compose uses host networking during `dotnet restore` so NuGet is reached through the server network instead of the Docker bridge:
+Compose uses host networking during `dotnet restore` so NuGet is reached through the server network instead of the Docker bridge. After `docker compose up -d --build`, confirm the containers:
 
 ```bash
-docker compose up -d --build
 docker compose ps
 ```
 
@@ -123,7 +147,19 @@ To set a temporary password later: **Admin** → open the user → **Set tempora
 
 ## 5. Updating an Existing Server Installation
 
-Pull the latest branch and rebuild. Named volumes keep PostgreSQL data and sign-in keys.
+Named volumes keep PostgreSQL data and sign-in keys. Keep the existing `.env` file.
+
+If the server was installed from the zip, copy the new archive over and unpack it on top of the existing folder:
+
+```bash
+unzip -o RaceTech_V2026_Server_Deploy.zip
+cd RaceTech_V2026
+docker compose up -d --build
+docker compose ps
+curl -i http://127.0.0.1:8088/health
+```
+
+If the server was installed from GitHub:
 
 ```bash
 cd RaceTech_V2026
