@@ -20,6 +20,8 @@ namespace RaceTech.Data
         public DbSet<Instrument> Instrument { get; set; }
         public DbSet<InstrumentCalibration> InstrumentCalibration { get; set; }
         public DbSet<CalibrationPoint> CalibrationPoint { get; set; }
+        public DbSet<UncertaintyModel> UncertaintyModel { get; set; }
+        public DbSet<UncertaintyContributor> UncertaintyContributor { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -85,6 +87,25 @@ namespace RaceTech.Data
                 .WithMany(c => c.Points)
                 .HasForeignKey(e => e.InstrumentCalibrationID)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            var uncertainty = builder.Entity<UncertaintyModel>();
+            ConfigureAuditable(uncertainty);
+            uncertainty.HasIndex(e => e.Name).IsUnique();
+            uncertainty.HasOne(e => e.Dimension)
+                .WithMany()
+                .HasForeignKey(e => e.DimensionID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<UncertaintyContributor>()
+                .HasOne(e => e.Model)
+                .WithMany(m => m.Contributors)
+                .HasForeignKey(e => e.UncertaintyModelID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            calibration.HasOne(e => e.UncertaintyModel)
+                .WithMany()
+                .HasForeignKey(e => e.UncertaintyModelID)
+                .OnDelete(DeleteBehavior.SetNull);
         }
 
         private void ConfigurePostgreSqlDateColumns(ModelBuilder builder)
@@ -113,6 +134,12 @@ namespace RaceTech.Data
             builder.Entity<InstrumentCalibration>()
                 .Property(e => e.CalDate)
                 .HasColumnType("timestamp without time zone");
+            builder.Entity<InstrumentCalibration>()
+                .Property(e => e.DueDate)
+                .HasColumnType("timestamp without time zone");
+            builder.Entity<Instrument>()
+                .Property(e => e.DeletedAtUtc)
+                .HasColumnType("timestamp with time zone");
 
             builder.Entity<Customer>().Property(e => e.CreatedAtUtc).HasColumnType("timestamp with time zone");
             builder.Entity<Customer>().Property(e => e.UpdatedAtUtc).HasColumnType("timestamp with time zone");
@@ -128,6 +155,8 @@ namespace RaceTech.Data
             builder.Entity<Instrument>().Property(e => e.UpdatedAtUtc).HasColumnType("timestamp with time zone");
             builder.Entity<InstrumentCalibration>().Property(e => e.CreatedAtUtc).HasColumnType("timestamp with time zone");
             builder.Entity<InstrumentCalibration>().Property(e => e.UpdatedAtUtc).HasColumnType("timestamp with time zone");
+            builder.Entity<UncertaintyModel>().Property(e => e.CreatedAtUtc).HasColumnType("timestamp with time zone");
+            builder.Entity<UncertaintyModel>().Property(e => e.UpdatedAtUtc).HasColumnType("timestamp with time zone");
         }
 
         private void ConfigureAuditableCustomer(ModelBuilder builder)

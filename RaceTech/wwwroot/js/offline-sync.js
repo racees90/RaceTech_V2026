@@ -150,6 +150,7 @@
         if (entityType === "InstrumentCalibration") {
             payload.CustomerID = payload.CustomerID ? Number(payload.CustomerID) : 0;
             payload.Tolerance = payload.Tolerance ? Number(payload.Tolerance) : 0;
+            payload.CalibrationStandard = payload.CalibrationStandard || "ISO";
             payload.Points = [];
             for (var i = 0; i < 8; i++) {
                 var nominal = data.get("Points[" + i + "].Nominal");
@@ -161,7 +162,9 @@
                     Nominal: Number(nominal || 0),
                     Reading1: Number(data.get("Points[" + i + "].Reading1") || 0),
                     Reading2: data.get("Points[" + i + "].Reading2") ? Number(data.get("Points[" + i + "].Reading2")) : null,
-                    Reading3: data.get("Points[" + i + "].Reading3") ? Number(data.get("Points[" + i + "].Reading3")) : null
+                    Reading3: data.get("Points[" + i + "].Reading3") ? Number(data.get("Points[" + i + "].Reading3")) : null,
+                    AsFoundReading: data.get("Points[" + i + "].AsFoundReading") ? Number(data.get("Points[" + i + "].AsFoundReading")) : null,
+                    AsLeftReading: data.get("Points[" + i + "].AsLeftReading") ? Number(data.get("Points[" + i + "].AsLeftReading")) : null
                 });
             }
         }

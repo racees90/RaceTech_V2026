@@ -89,6 +89,7 @@ namespace RaceTech
                 options.Conventions.AuthorizeFolder("/Shared/InstrumentType_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Instrument_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Calibration_Data");
+                options.Conventions.AuthorizeFolder("/Shared/UncertaintyModel_Data");
                 options.Conventions.AuthorizePage("/Search");
                 options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
                 options.Conventions.AuthorizePage("/Shared/Index");

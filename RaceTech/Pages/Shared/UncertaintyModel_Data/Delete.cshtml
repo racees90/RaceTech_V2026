@@ -1,0 +1,24 @@
+@page
+@model RaceTech.Pages.Shared.UncertaintyModel_Data.DeleteModel
+@{
+    ViewData["Title"] = "Delete Uncertainty Model";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">GUM budget</p>
+        <h1>Delete Uncertainty Model</h1>
+        <p class="lede">Saved certificates keep the snapshotted model name, k, and expanded uncertainty.</p>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <p>Delete <strong>@Model.UncertaintyModel.Name</strong> for @(Model.UncertaintyModel.Dimension?.Name)?</p>
+    <form method="post">
+        <input type="hidden" asp-for="UncertaintyModel.UncertaintyModelID" />
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Delete</button>
+            <a asp-page="./Details" asp-route-id="@Model.UncertaintyModel.UncertaintyModelID" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>

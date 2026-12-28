@@ -31,6 +31,7 @@ namespace RaceTech.Pages.Shared.Calibration_Data
 
         public SelectList CustomerList { get; set; }
         public SelectList InstrumentList { get; set; }
+        public SelectList UncertaintyModelList { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int? id)
         {
@@ -62,7 +63,9 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                     Nominal = p.Nominal,
                     Reading1 = p.Reading1,
                     Reading2 = p.Reading2,
-                    Reading3 = p.Reading3
+                    Reading3 = p.Reading3,
+                    AsFoundReading = p.AsFoundReading ?? p.Reading1,
+                    AsLeftReading = p.AsLeftReading ?? p.Mean
                 })
                 .ToList();
             await LoadListsAsync();
@@ -86,7 +89,10 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             }
 
             var customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerID == Calibration.CustomerID);
-            var instrument = await _context.Instrument.FirstOrDefaultAsync(i => i.InstrumentID == Calibration.InstrumentID);
+            var instrument = await _context.Instrument
+                .Include(i => i.InstrumentType)
+                .Include(i => i.Dimension)
+                .FirstOrDefaultAsync(i => i.InstrumentID == Calibration.InstrumentID);
             if (customer == null || instrument == null)
             {
                 ModelState.AddModelError(string.Empty, "Select a valid customer and instrument.");
@@ -94,7 +100,10 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                 return Page();
             }
 
-            var computed = InstrumentCalibrationMath.BuildPoints(Points ?? new List<CalibrationPointInput>(), Calibration.Tolerance);
+            existing.CalibrationStandard = CalibrationStandards.Normalize(Calibration.CalibrationStandard);
+            existing.UncertaintyModelID = Calibration.UncertaintyModelID;
+            var uncertainty = await CalibrationUncertainty.ResolveAsync(_context, instrument, existing.CalibrationStandard, existing.UncertaintyModelID);
+            var computed = CalibrationUncertainty.BuildPoints(Points ?? new List<CalibrationPointInput>(), Calibration.Tolerance, existing.CalibrationStandard, uncertainty);
             existing.CustomerID = Calibration.CustomerID;
             existing.InstrumentID = Calibration.InstrumentID;
             existing.CustomerName = customer.CustomerName;
@@ -104,7 +113,15 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             existing.Tolerance = Calibration.Tolerance;
             existing.Technician = Calibration.Technician;
             existing.Notes = Calibration.Notes;
-            existing.PassFail = InstrumentCalibrationMath.OverallPassFail(computed);
+            existing.PassFail = InstrumentCalibrationMath.OverallPassFail(computed, existing.CalibrationStandard);
+            existing.AsFoundPassFail = CalibrationStandards.IsUsa(existing.CalibrationStandard)
+                ? InstrumentCalibrationMath.OverallAsFound(computed)
+                : null;
+            existing.AsLeftPassFail = CalibrationStandards.IsUsa(existing.CalibrationStandard)
+                ? InstrumentCalibrationMath.OverallAsLeft(computed)
+                : null;
+            CalibrationSnapshot.Apply(existing, instrument, customer, instrument.Dimension);
+            CalibrationUncertainty.ApplyToCalibration(existing, existing.CalibrationStandard, uncertainty, computed);
             AuditStamp.MarkUpdated(existing, AuditStamp.ResolveUserName(User));
 
             _context.CalibrationPoint.RemoveRange(existing.Points);
@@ -127,6 +144,8 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             var instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking(), access).OrderBy(i => i.InstrumentID).ToListAsync();
             CustomerList = new SelectList(customers, "CustomerID", "CustomerName", Calibration?.CustomerID);
             InstrumentList = new SelectList(instruments, "InstrumentID", "InstrumentID", Calibration?.InstrumentID);
+            var models = await _context.UncertaintyModel.AsNoTracking().Where(m => m.IsActive).OrderBy(m => m.Name).ToListAsync();
+            UncertaintyModelList = new SelectList(models, "UncertaintyModelID", "Name", Calibration?.UncertaintyModelID);
         }
     }
 }

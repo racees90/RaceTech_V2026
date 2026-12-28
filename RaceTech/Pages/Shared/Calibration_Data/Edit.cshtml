@@ -11,7 +11,7 @@
 </div>
 
 <div class="surface form-surface">
-    <form method="post">
+    <form method="post" id="calibration-form">
         <input type="hidden" asp-for="Calibration.ID" />
         <input type="hidden" asp-for="Calibration.ConcurrencyStamp" />
         <div class="form-grid">
@@ -22,6 +22,19 @@
             <div class="form-group">
                 <label asp-for="Calibration.InstrumentID"></label>
                 <select asp-for="Calibration.InstrumentID" class="form-control" asp-items="Model.InstrumentList"></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.CalibrationStandard"></label>
+                <select asp-for="Calibration.CalibrationStandard" class="form-control" id="calibration-standard">
+                    <option value="ISO">ISO/IEC 17025 — With Uncertainty</option>
+                    <option value="USA">USA Standard — As Found / As Left</option>
+                </select>
+            </div>
+            <div class="form-group iso-only">
+                <label asp-for="Calibration.UncertaintyModelID"></label>
+                <select asp-for="Calibration.UncertaintyModelID" class="form-control" asp-items="Model.UncertaintyModelList">
+                    <option value="">Built-in Standard ISO Calculation</option>
+                </select>
             </div>
             <div class="form-group">
                 <label asp-for="Calibration.CalDate"></label>
@@ -40,9 +53,17 @@
                 <input asp-for="Calibration.Technician" class="form-control" />
             </div>
         </div>
-        <table class="table">
+        <table class="table" id="cal-points">
             <thead>
-                <tr><th>Point</th><th>Nominal</th><th>Reading 1</th><th>Reading 2</th><th>Reading 3</th></tr>
+                <tr>
+                    <th>Point</th>
+                    <th>Nominal</th>
+                    <th class="iso-only">Reading 1</th>
+                    <th class="iso-only">Reading 2</th>
+                    <th class="iso-only">Reading 3</th>
+                    <th class="usa-only">As Found</th>
+                    <th class="usa-only">As Left</th>
+                </tr>
             </thead>
             <tbody>
             @for (var i = 0; i < Model.Points.Count; i++)
@@ -50,9 +71,11 @@
                 <tr>
                     <td>@(i + 1)<input type="hidden" asp-for="Points[i].PointNumber" /></td>
                     <td><input asp-for="Points[i].Nominal" class="form-control" /></td>
-                    <td><input asp-for="Points[i].Reading1" class="form-control" /></td>
-                    <td><input asp-for="Points[i].Reading2" class="form-control" /></td>
-                    <td><input asp-for="Points[i].Reading3" class="form-control" /></td>
+                    <td class="iso-only"><input asp-for="Points[i].Reading1" class="form-control" /></td>
+                    <td class="iso-only"><input asp-for="Points[i].Reading2" class="form-control" /></td>
+                    <td class="iso-only"><input asp-for="Points[i].Reading3" class="form-control" /></td>
+                    <td class="usa-only"><input asp-for="Points[i].AsFoundReading" class="form-control" /></td>
+                    <td class="usa-only"><input asp-for="Points[i].AsLeftReading" class="form-control" /></td>
                 </tr>
             }
             </tbody>
@@ -65,3 +88,7 @@
         <a asp-page="./Details" asp-route-id="@Model.Calibration.ID" class="btn btn-ghost">Cancel</a>
     </form>
 </div>
+
+@section Scripts {
+    <script src="~/js/calibration-form.js" asp-append-version="true"></script>
+}

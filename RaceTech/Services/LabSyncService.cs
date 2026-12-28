@@ -556,8 +556,12 @@ namespace RaceTech.Services
             }
 
             var customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerID == payload.CustomerID).ConfigureAwait(false);
-            var instrument = await _context.Instrument.FirstOrDefaultAsync(i => i.InstrumentID == payload.InstrumentID).ConfigureAwait(false);
-            if (customer == null || instrument == null)
+            var instrument = await _context.Instrument
+                .Include(i => i.InstrumentType)
+                .Include(i => i.Dimension)
+                .FirstOrDefaultAsync(i => i.InstrumentID == payload.InstrumentID)
+                .ConfigureAwait(false);
+            if (customer == null || instrument == null || instrument.IsDeleted)
             {
                 throw new InvalidOperationException("The selected customer or instrument does not exist on the server yet.");
             }
@@ -569,7 +573,9 @@ namespace RaceTech.Services
             }
 
             var inputs = payload.Points ?? new List<CalibrationPointInput>();
-            var computed = InstrumentCalibrationMath.BuildPoints(inputs, payload.Tolerance > 0 ? payload.Tolerance : 0.01);
+            var standard = CalibrationStandards.Normalize(payload.CalibrationStandard);
+            var uncertainty = await CalibrationUncertainty.ResolveAsync(_context, instrument, standard, payload.UncertaintyModelID).ConfigureAwait(false);
+            var computed = CalibrationUncertainty.BuildPoints(inputs, payload.Tolerance > 0 ? payload.Tolerance : 0.01, standard, uncertainty);
             if (existing == null)
             {
                 var calibration = new InstrumentCalibration
@@ -583,10 +589,15 @@ namespace RaceTech.Services
                     Technician = payload.Technician,
                     Notes = payload.Notes,
                     CustomerName = customer.CustomerName,
-                    PassFail = InstrumentCalibrationMath.OverallPassFail(computed),
+                    CalibrationStandard = standard,
+                    PassFail = InstrumentCalibrationMath.OverallPassFail(computed, standard),
+                    AsFoundPassFail = CalibrationStandards.IsUsa(standard) ? InstrumentCalibrationMath.OverallAsFound(computed) : null,
+                    AsLeftPassFail = CalibrationStandards.IsUsa(standard) ? InstrumentCalibrationMath.OverallAsLeft(computed) : null,
                     Points = computed,
                     ClientSyncId = item.ClientSyncId
                 };
+                CalibrationSnapshot.Apply(calibration, instrument, customer, instrument.Dimension);
+                CalibrationUncertainty.ApplyToCalibration(calibration, standard, uncertainty, computed);
                 AuditStamp.MarkCreated(calibration, userName);
                 instrument.LastCalibrationDate = calibration.CalDate;
                 instrument.NextDueDate = InstrumentCalibrationMath.ComputeNextDue(calibration.CalDate, instrument.CalibrationIntervalMonths);
@@ -600,7 +611,12 @@ namespace RaceTech.Services
             existing.CustomerName = customer.CustomerName;
             existing.CalDate = payload.CalDate;
             existing.Notes = payload.Notes;
-            existing.PassFail = InstrumentCalibrationMath.OverallPassFail(computed);
+            existing.CalibrationStandard = standard;
+            existing.PassFail = InstrumentCalibrationMath.OverallPassFail(computed, standard);
+            existing.AsFoundPassFail = CalibrationStandards.IsUsa(standard) ? InstrumentCalibrationMath.OverallAsFound(computed) : null;
+            existing.AsLeftPassFail = CalibrationStandards.IsUsa(standard) ? InstrumentCalibrationMath.OverallAsLeft(computed) : null;
+            CalibrationSnapshot.Apply(existing, instrument, customer, instrument.Dimension);
+            CalibrationUncertainty.ApplyToCalibration(existing, standard, uncertainty, computed);
             AuditStamp.MarkUpdated(existing, userName);
             await _context.SaveChangesAsync().ConfigureAwait(false);
             return Updated("InstrumentCalibration", item.ClientSyncId, existing.ID.ToString(CultureInfo.InvariantCulture));
@@ -695,6 +711,8 @@ namespace RaceTech.Services
         public double Tolerance { get; set; }
         public string Technician { get; set; }
         public string Notes { get; set; }
+        public string CalibrationStandard { get; set; }
+        public int? UncertaintyModelID { get; set; }
         public List<CalibrationPointInput> Points { get; set; }
     }
 }

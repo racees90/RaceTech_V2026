@@ -35,18 +35,24 @@ namespace RaceTech.Data
                 {
                     EnsureCatalogSqlite(connection);
                     EnsureIdentitySqlite(connection);
+                    EnsureWorkflowSqlite(connection);
+                    EnsureUncertaintySqlite(connection);
                     UpgradeSqlite(connection);
                 }
                 else if (db.Database.IsNpgsql())
                 {
                     EnsureCatalogPostgreSql(connection);
                     EnsureIdentityPostgreSql(connection);
+                    EnsureWorkflowPostgreSql(connection);
+                    EnsureUncertaintyPostgreSql(connection);
                     UpgradePostgreSql(connection);
                 }
                 else if (db.Database.IsSqlServer())
                 {
                     EnsureCatalogSqlServer(connection);
                     EnsureIdentitySqlServer(connection);
+                    EnsureWorkflowSqlServer(connection);
+                    EnsureUncertaintySqlServer(connection);
                     UpgradeSqlServer(connection);
                 }
             }
@@ -543,6 +549,206 @@ CREATE TABLE [AspNetRoleClaims] (
     [ClaimType] nvarchar(max) NULL,
     [ClaimValue] nvarchar(max) NULL
 );");
+        }
+
+        private static void EnsureWorkflowSqlite(DbConnection connection)
+        {
+            AddSqliteColumn(connection, "Instrument", "IsDeleted", "INTEGER NOT NULL DEFAULT 0");
+            AddSqliteColumn(connection, "Instrument", "DeletedAtUtc", "TEXT NULL");
+            AddSqliteColumn(connection, "Instrument", "DeletedBy", "TEXT NULL");
+
+            AddSqliteColumn(connection, "InstrumentCalibration", "CalibrationStandard", "TEXT NOT NULL DEFAULT 'ISO'");
+            AddSqliteColumn(connection, "InstrumentCalibration", "AsFoundPassFail", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "AsLeftPassFail", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "DueDate", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotInstrumentId", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotToolType", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotSerial", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotModel", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotRange", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotDimension", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotUnit", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotCustomerName", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "InstrumentRetired", "INTEGER NOT NULL DEFAULT 0");
+
+            AddSqliteColumn(connection, "CalibrationPoint", "AsFoundReading", "REAL NULL");
+            AddSqliteColumn(connection, "CalibrationPoint", "AsLeftReading", "REAL NULL");
+            AddSqliteColumn(connection, "CalibrationPoint", "AsFoundPassFail", "TEXT NULL");
+            AddSqliteColumn(connection, "CalibrationPoint", "AsLeftPassFail", "TEXT NULL");
+            AddSqliteColumn(connection, "CalibrationPoint", "AsFoundError", "REAL NOT NULL DEFAULT 0");
+            AddSqliteColumn(connection, "CalibrationPoint", "AsLeftError", "REAL NOT NULL DEFAULT 0");
+        }
+
+        private static void EnsureUncertaintySqlite(DbConnection connection)
+        {
+            Execute(connection, @"
+CREATE TABLE IF NOT EXISTS UncertaintyModel (
+    UncertaintyModelID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL,
+    DimensionID INTEGER NOT NULL,
+    Unit TEXT NOT NULL,
+    CoverageFactor REAL NOT NULL DEFAULT 2,
+    IncludeTypeA INTEGER NOT NULL DEFAULT 1,
+    Notes TEXT NULL,
+    IsActive INTEGER NOT NULL DEFAULT 1,
+    CreatedBy TEXT NULL,
+    CreatedAtUtc TEXT NULL,
+    UpdatedBy TEXT NULL,
+    UpdatedAtUtc TEXT NULL,
+    ClientSyncId TEXT NULL,
+    ConcurrencyStamp TEXT NULL
+);");
+            Execute(connection, "CREATE UNIQUE INDEX IF NOT EXISTS IX_UncertaintyModel_Name ON UncertaintyModel(Name);");
+            Execute(connection, @"
+CREATE TABLE IF NOT EXISTS UncertaintyContributor (
+    UncertaintyContributorID INTEGER PRIMARY KEY AUTOINCREMENT,
+    UncertaintyModelID INTEGER NOT NULL,
+    Name TEXT NOT NULL,
+    Value REAL NOT NULL,
+    Distribution TEXT NOT NULL,
+    Sensitivity REAL NOT NULL DEFAULT 1
+);");
+            AddSqliteColumn(connection, "InstrumentCalibration", "UncertaintyModelID", "INTEGER NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotUncertaintyModelName", "TEXT NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotCoverageFactor", "REAL NULL");
+            AddSqliteColumn(connection, "InstrumentCalibration", "SnapshotExpandedUncertainty", "REAL NULL");
+        }
+
+        private static void EnsureUncertaintyPostgreSql(DbConnection connection)
+        {
+            Execute(connection, @"
+CREATE TABLE IF NOT EXISTS ""UncertaintyModel"" (
+    ""UncertaintyModelID"" integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    ""Name"" character varying(200) NOT NULL,
+    ""DimensionID"" integer NOT NULL,
+    ""Unit"" character varying(32) NOT NULL,
+    ""CoverageFactor"" double precision NOT NULL DEFAULT 2,
+    ""IncludeTypeA"" boolean NOT NULL DEFAULT TRUE,
+    ""Notes"" character varying(1000) NULL,
+    ""IsActive"" boolean NOT NULL DEFAULT TRUE,
+    ""CreatedBy"" character varying(256) NULL,
+    ""CreatedAtUtc"" timestamp with time zone NULL,
+    ""UpdatedBy"" character varying(256) NULL,
+    ""UpdatedAtUtc"" timestamp with time zone NULL,
+    ""ClientSyncId"" character varying(64) NULL,
+    ""ConcurrencyStamp"" character varying(64) NULL
+);");
+            Execute(connection, @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_UncertaintyModel_Name"" ON ""UncertaintyModel"" (""Name"");");
+            Execute(connection, @"
+CREATE TABLE IF NOT EXISTS ""UncertaintyContributor"" (
+    ""UncertaintyContributorID"" integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    ""UncertaintyModelID"" integer NOT NULL,
+    ""Name"" character varying(200) NOT NULL,
+    ""Value"" double precision NOT NULL,
+    ""Distribution"" character varying(32) NOT NULL,
+    ""Sensitivity"" double precision NOT NULL DEFAULT 1
+);");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""UncertaintyModelID"" integer NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotUncertaintyModelName"" character varying(200) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotCoverageFactor"" double precision NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotExpandedUncertainty"" double precision NULL;");
+        }
+
+        private static void EnsureUncertaintySqlServer(DbConnection connection)
+        {
+            Execute(connection, @"
+IF OBJECT_ID(N'UncertaintyModel', N'U') IS NULL
+CREATE TABLE [UncertaintyModel] (
+    [UncertaintyModelID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [Name] nvarchar(200) NOT NULL,
+    [DimensionID] int NOT NULL,
+    [Unit] nvarchar(32) NOT NULL,
+    [CoverageFactor] float NOT NULL CONSTRAINT DF_UncertaintyModel_k DEFAULT 2,
+    [IncludeTypeA] bit NOT NULL CONSTRAINT DF_UncertaintyModel_TypeA DEFAULT 1,
+    [Notes] nvarchar(1000) NULL,
+    [IsActive] bit NOT NULL CONSTRAINT DF_UncertaintyModel_Active DEFAULT 1,
+    [CreatedBy] nvarchar(256) NULL,
+    [CreatedAtUtc] datetime2 NULL,
+    [UpdatedBy] nvarchar(256) NULL,
+    [UpdatedAtUtc] datetime2 NULL,
+    [ClientSyncId] nvarchar(64) NULL,
+    [ConcurrencyStamp] nvarchar(64) NULL
+);");
+            Execute(connection, "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_UncertaintyModel_Name') CREATE UNIQUE INDEX [IX_UncertaintyModel_Name] ON [UncertaintyModel]([Name]);");
+            Execute(connection, @"
+IF OBJECT_ID(N'UncertaintyContributor', N'U') IS NULL
+CREATE TABLE [UncertaintyContributor] (
+    [UncertaintyContributorID] int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [UncertaintyModelID] int NOT NULL,
+    [Name] nvarchar(200) NOT NULL,
+    [Value] float NOT NULL,
+    [Distribution] nvarchar(32) NOT NULL,
+    [Sensitivity] float NOT NULL CONSTRAINT DF_UncertaintyContributor_c DEFAULT 1
+);");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'UncertaintyModelID') IS NULL ALTER TABLE [InstrumentCalibration] ADD [UncertaintyModelID] int NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotUncertaintyModelName') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotUncertaintyModelName] nvarchar(200) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotCoverageFactor') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotCoverageFactor] float NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotExpandedUncertainty') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotExpandedUncertainty] float NULL;");
+        }
+
+        private static void EnsureWorkflowPostgreSql(DbConnection connection)
+        {
+            Execute(connection, @"ALTER TABLE ""Instrument"" ADD COLUMN IF NOT EXISTS ""IsDeleted"" boolean NOT NULL DEFAULT FALSE;");
+            Execute(connection, @"ALTER TABLE ""Instrument"" ADD COLUMN IF NOT EXISTS ""DeletedAtUtc"" timestamp with time zone NULL;");
+            Execute(connection, @"ALTER TABLE ""Instrument"" ADD COLUMN IF NOT EXISTS ""DeletedBy"" character varying(256) NULL;");
+
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""CalibrationStandard"" character varying(8) NOT NULL DEFAULT 'ISO';");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""AsFoundPassFail"" character varying(16) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""AsLeftPassFail"" character varying(16) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""DueDate"" timestamp without time zone NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotInstrumentId"" character varying(100) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotToolType"" character varying(100) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotSerial"" character varying(100) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotModel"" character varying(100) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotRange"" character varying(100) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotDimension"" character varying(100) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotUnit"" character varying(32) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""SnapshotCustomerName"" character varying(200) NULL;");
+            Execute(connection, @"ALTER TABLE ""InstrumentCalibration"" ADD COLUMN IF NOT EXISTS ""InstrumentRetired"" boolean NOT NULL DEFAULT FALSE;");
+
+            Execute(connection, @"ALTER TABLE ""CalibrationPoint"" ADD COLUMN IF NOT EXISTS ""AsFoundReading"" double precision NULL;");
+            Execute(connection, @"ALTER TABLE ""CalibrationPoint"" ADD COLUMN IF NOT EXISTS ""AsLeftReading"" double precision NULL;");
+            Execute(connection, @"ALTER TABLE ""CalibrationPoint"" ADD COLUMN IF NOT EXISTS ""AsFoundPassFail"" character varying(16) NULL;");
+            Execute(connection, @"ALTER TABLE ""CalibrationPoint"" ADD COLUMN IF NOT EXISTS ""AsLeftPassFail"" character varying(16) NULL;");
+            Execute(connection, @"ALTER TABLE ""CalibrationPoint"" ADD COLUMN IF NOT EXISTS ""AsFoundError"" double precision NOT NULL DEFAULT 0;");
+            Execute(connection, @"ALTER TABLE ""CalibrationPoint"" ADD COLUMN IF NOT EXISTS ""AsLeftError"" double precision NOT NULL DEFAULT 0;");
+        }
+
+        private static void EnsureWorkflowSqlServer(DbConnection connection)
+        {
+            Execute(connection, "IF COL_LENGTH('Instrument', 'IsDeleted') IS NULL ALTER TABLE [Instrument] ADD [IsDeleted] bit NOT NULL CONSTRAINT DF_Instrument_IsDeleted DEFAULT 0;");
+            Execute(connection, "IF COL_LENGTH('Instrument', 'DeletedAtUtc') IS NULL ALTER TABLE [Instrument] ADD [DeletedAtUtc] datetime2 NULL;");
+            Execute(connection, "IF COL_LENGTH('Instrument', 'DeletedBy') IS NULL ALTER TABLE [Instrument] ADD [DeletedBy] nvarchar(256) NULL;");
+
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'CalibrationStandard') IS NULL ALTER TABLE [InstrumentCalibration] ADD [CalibrationStandard] nvarchar(8) NOT NULL CONSTRAINT DF_InstrumentCalibration_Standard DEFAULT 'ISO';");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'AsFoundPassFail') IS NULL ALTER TABLE [InstrumentCalibration] ADD [AsFoundPassFail] nvarchar(16) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'AsLeftPassFail') IS NULL ALTER TABLE [InstrumentCalibration] ADD [AsLeftPassFail] nvarchar(16) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'DueDate') IS NULL ALTER TABLE [InstrumentCalibration] ADD [DueDate] datetime2 NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotInstrumentId') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotInstrumentId] nvarchar(100) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotToolType') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotToolType] nvarchar(100) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotSerial') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotSerial] nvarchar(100) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotModel') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotModel] nvarchar(100) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotRange') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotRange] nvarchar(100) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotDimension') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotDimension] nvarchar(100) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotUnit') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotUnit] nvarchar(32) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'SnapshotCustomerName') IS NULL ALTER TABLE [InstrumentCalibration] ADD [SnapshotCustomerName] nvarchar(200) NULL;");
+            Execute(connection, "IF COL_LENGTH('InstrumentCalibration', 'InstrumentRetired') IS NULL ALTER TABLE [InstrumentCalibration] ADD [InstrumentRetired] bit NOT NULL CONSTRAINT DF_InstrumentCalibration_Retired DEFAULT 0;");
+
+            Execute(connection, "IF COL_LENGTH('CalibrationPoint', 'AsFoundReading') IS NULL ALTER TABLE [CalibrationPoint] ADD [AsFoundReading] float NULL;");
+            Execute(connection, "IF COL_LENGTH('CalibrationPoint', 'AsLeftReading') IS NULL ALTER TABLE [CalibrationPoint] ADD [AsLeftReading] float NULL;");
+            Execute(connection, "IF COL_LENGTH('CalibrationPoint', 'AsFoundPassFail') IS NULL ALTER TABLE [CalibrationPoint] ADD [AsFoundPassFail] nvarchar(16) NULL;");
+            Execute(connection, "IF COL_LENGTH('CalibrationPoint', 'AsLeftPassFail') IS NULL ALTER TABLE [CalibrationPoint] ADD [AsLeftPassFail] nvarchar(16) NULL;");
+            Execute(connection, "IF COL_LENGTH('CalibrationPoint', 'AsFoundError') IS NULL ALTER TABLE [CalibrationPoint] ADD [AsFoundError] float NOT NULL CONSTRAINT DF_CalibrationPoint_AsFoundError DEFAULT 0;");
+            Execute(connection, "IF COL_LENGTH('CalibrationPoint', 'AsLeftError') IS NULL ALTER TABLE [CalibrationPoint] ADD [AsLeftError] float NOT NULL CONSTRAINT DF_CalibrationPoint_AsLeftError DEFAULT 0;");
+        }
+
+        private static void AddSqliteColumn(DbConnection connection, string table, string column, string definition)
+        {
+            var existing = GetSqliteColumns(connection, table);
+            if (existing.Count > 0 && !existing.Contains(column))
+            {
+                Execute(connection, $"ALTER TABLE {table} ADD COLUMN {column} {definition};");
+            }
         }
     }
 }

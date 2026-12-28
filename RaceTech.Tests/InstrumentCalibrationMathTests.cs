@@ -55,6 +55,45 @@ namespace RaceTech.Tests
         }
 
         [Fact]
+        public void UsaModeUsesAsFoundAndAsLeftWithoutUncertainty()
+        {
+            var points = InstrumentCalibrationMath.BuildPoints(new[]
+            {
+                new CalibrationPointInput
+                {
+                    PointNumber = 1,
+                    Nominal = 10,
+                    AsFoundReading = 10.4,
+                    AsLeftReading = 10.02
+                }
+            }, 0.05, CalibrationStandards.Usa);
+
+            Assert.Single(points);
+            Assert.Equal(0.0, points[0].Uncertainty);
+            Assert.Equal("Fail", points[0].AsFoundPassFail);
+            Assert.Equal("Pass", points[0].AsLeftPassFail);
+            Assert.Equal("Pass", InstrumentCalibrationMath.OverallPassFail(points, CalibrationStandards.Usa));
+        }
+
+        [Fact]
+        public void IsoBuiltInUncertaintyCombinesTypeAAndResolutionWithKEqualsTwo()
+        {
+            var readings = new[] { 1.0, 1.1, 1.2 };
+            var result = InstrumentCalibrationMath.EvaluatePoint(new CalibrationPointInput
+            {
+                PointNumber = 1,
+                Nominal = 1,
+                Reading1 = readings[0],
+                Reading2 = readings[1],
+                Reading3 = readings[2]
+            }, 0.5, 0.01);
+
+            var expected = GumUncertaintyMath.EvaluateBuiltIn(readings, 0.01).ExpandedUncertainty;
+            Assert.Equal(expected, result.Uncertainty, 5);
+            Assert.Equal(2.0, GumUncertaintyMath.EvaluateBuiltIn(readings, 0.01).CoverageFactor);
+        }
+
+        [Fact]
         public void DueStatusFlagsOverdueAndDueSoon()
         {
             var today = new DateTime(2026, 12, 27);

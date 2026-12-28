@@ -51,7 +51,8 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                 return Forbid();
             }
 
-            CanWrite = access.CanWrite;
+            CanWrite = access.CanWrite && Calibration.Instrument?.IsDeleted != true;
+            Calibration.InstrumentRetired = Calibration.InstrumentRetired || Calibration.Instrument?.IsDeleted == true;
             Calibration.Points = Calibration.Points?.OrderBy(p => p.PointNumber).ToList();
             return Page();
         }

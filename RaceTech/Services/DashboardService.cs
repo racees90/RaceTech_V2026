@@ -27,7 +27,7 @@ namespace RaceTech.Services
             var instrumentQuery = _context.Instrument
                 .AsNoTracking()
                 .Include(i => i.Dimension)
-                .Where(i => i.IsActive);
+                .Where(i => i.IsActive && !i.IsDeleted);
             if (access != null && accessService != null)
             {
                 instrumentQuery = accessService.ScopeInstruments(instrumentQuery, access);

@@ -20,6 +20,12 @@ namespace RaceTech.Models
 
         public double? Reading3 { get; set; }
 
+        [Display(Name = "As Found")]
+        public double? AsFoundReading { get; set; }
+
+        [Display(Name = "As Left")]
+        public double? AsLeftReading { get; set; }
+
         public double Mean { get; set; }
 
         [Display(Name = "Error")]
@@ -29,6 +35,16 @@ namespace RaceTech.Models
 
         [StringLength(16)]
         public string PassFail { get; set; }
+
+        [StringLength(16)]
+        public string AsFoundPassFail { get; set; }
+
+        [StringLength(16)]
+        public string AsLeftPassFail { get; set; }
+
+        public double AsFoundError { get; set; }
+
+        public double AsLeftError { get; set; }
 
         public virtual InstrumentCalibration Calibration { get; set; }
     }

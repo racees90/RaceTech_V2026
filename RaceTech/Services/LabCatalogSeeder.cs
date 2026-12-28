@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Data;
@@ -12,7 +13,45 @@ namespace RaceTech.Services
         {
             SeedDimensions(db);
             SeedInstrumentTypes(db);
+            SeedUncertaintyModels(db);
             BackfillMicrometers(db);
+        }
+
+        public const string SeededDimensionalGumName = "ISO 17025 Dimensional — Micrometer / Caliper GUM Budget";
+
+        private static void SeedUncertaintyModels(ApplicationDbContext db)
+        {
+            if (db.UncertaintyModel.Any(m => m.Name == SeededDimensionalGumName))
+            {
+                return;
+            }
+
+            var dimensional = db.Dimension.FirstOrDefault(d => d.Name == "Dimensional");
+            if (dimensional == null)
+            {
+                return;
+            }
+
+            var model = new UncertaintyModel
+            {
+                Name = SeededDimensionalGumName,
+                DimensionID = dimensional.DimensionID,
+                Unit = "mm",
+                CoverageFactor = 2.0,
+                IncludeTypeA = true,
+                Notes = "Starter GUM budget for micrometers and calipers. Clone or edit contributors for Force, Temperature, and other dimensions.",
+                IsActive = true,
+                Contributors = new List<UncertaintyContributor>
+                {
+                    new UncertaintyContributor { Name = "Reference Gauge Block Uncertainty", Value = 0.00010, Distribution = UncertaintyDistributions.NormalDiv2, Sensitivity = 1.0 },
+                    new UncertaintyContributor { Name = "Instrument Resolution", Value = 0.001, Distribution = UncertaintyDistributions.Rectangular, Sensitivity = 1.0 },
+                    new UncertaintyContributor { Name = "Thermal Expansion", Value = 0.00020, Distribution = UncertaintyDistributions.Rectangular, Sensitivity = 1.0 },
+                    new UncertaintyContributor { Name = "Reference Drift", Value = 0.00015, Distribution = UncertaintyDistributions.Rectangular, Sensitivity = 1.0 }
+                }
+            };
+            AuditStamp.MarkCreated(model, "system");
+            db.UncertaintyModel.Add(model);
+            db.SaveChanges();
         }
 
         private static void SeedDimensions(ApplicationDbContext db)

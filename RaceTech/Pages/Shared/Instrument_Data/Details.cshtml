@@ -9,12 +9,17 @@
         <p class="eyebrow">@(Model.Instrument.Dimension?.Name) · @(Model.Instrument.InstrumentType?.Name)</p>
         <h1>@Model.Instrument.InstrumentID</h1>
         <p class="lede">@Model.Instrument.Manufacturer @Model.Instrument.Model · SN @Model.Instrument.Serial</p>
+        @if (Model.Instrument.IsDeleted)
+        {
+            <span class="badge badge-muted">Retired / Deleted Tool</span>
+        }
     </div>
-    @if (Model.CanWrite)
+    @if (Model.CanWrite && !Model.Instrument.IsDeleted)
     {
         <div class="page-actions">
             <a class="btn btn-primary" asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@Model.Instrument.InstrumentID">New Calibration</a>
             <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Instrument.InstrumentID">Edit</a>
+            <a class="btn btn-ghost" asp-page="./Delete" asp-route-id="@Model.Instrument.InstrumentID">Delete</a>
         </div>
     }
 </div>

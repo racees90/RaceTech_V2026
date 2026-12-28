@@ -62,6 +62,16 @@ namespace RaceTech.Models
         [Display(Name = "Active")]
         public bool IsActive { get; set; } = true;
 
+        [Display(Name = "Deleted")]
+        public bool IsDeleted { get; set; }
+
+        [Display(Name = "Deleted At (UTC)")]
+        public DateTime? DeletedAtUtc { get; set; }
+
+        [StringLength(256)]
+        [Display(Name = "Deleted By")]
+        public string DeletedBy { get; set; }
+
         [StringLength(100)]
         [Display(Name = "Linked Micrometer ID")]
         public string LinkedMicrometerID { get; set; }

@@ -15,7 +15,6 @@
         {
             <a class="btn btn-primary" asp-page="Create">New Calibration</a>
         }
-        <a class="btn btn-ghost" asp-page="/Shared/Micrometer_Calibration_Data/Index">Micrometer certificates</a>
     </div>
 </div>
 
@@ -58,14 +57,20 @@
         <tbody>
         @foreach (var item in Model.Calibrations)
         {
-            var customerName = item.Customer?.CustomerName ?? item.CustomerName ?? "—";
-            <tr data-dimension="@(item.Dimension?.Name ?? "")"
+            var customerName = RaceTech.Services.CalibrationSnapshot.CustomerName(item);
+            <tr data-dimension="@(item.SnapshotDimension ?? item.Dimension?.Name ?? "")"
                 data-result="@(item.PassFail ?? "")"
                 data-customer="@customerName"
-                data-search="@item.InstrumentID @customerName @(item.Dimension?.Name) @item.PassFail">
+                data-search="@item.InstrumentID @customerName @(item.SnapshotDimension ?? item.Dimension?.Name) @item.PassFail @item.CalibrationStandard">
                 <td class="mono">@item.CalDate.ToString("yyyy-MM-dd")</td>
-                <td class="mono">@item.InstrumentID</td>
-                <td>@(item.Dimension?.Name ?? "—")</td>
+                <td class="mono">
+                    @item.InstrumentID
+                    @if (item.InstrumentRetired || item.Instrument?.IsDeleted == true)
+                    {
+                        <span class="badge badge-muted">Retired / Deleted Tool</span>
+                    }
+                </td>
+                <td>@(item.SnapshotDimension ?? item.Dimension?.Name ?? "—")</td>
                 <td>@customerName</td>
                 <td><span class="badge @(item.PassFail == "Pass" ? "badge-pass" : "badge-fail")">@item.PassFail</span></td>
                 <td>@(item.Technician ?? item.CreatedBy)</td>

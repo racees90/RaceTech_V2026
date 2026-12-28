@@ -51,9 +51,8 @@
                     <a class="@((path.Contains("/Dimension_Data") || path.Contains("/InstrumentType_Data")) ? "is-active" : "")" asp-page="/Shared/Dimension_Data/Index">Dimensions</a>
                     <a class="@(path.Contains("/Instrument_Data") ? "is-active" : "")" asp-page="/Shared/Instrument_Data/Index">Instruments</a>
                     <a class="@(path.Contains("/Calibration_Data") && !path.Contains("Micrometer") ? "is-active" : "")" asp-page="/Shared/Calibration_Data/Index">Calibrations</a>
+                    <a class="@(path.Contains("/UncertaintyModel_Data") ? "is-active" : "")" asp-page="/Shared/UncertaintyModel_Data/Index">Uncertainty Models</a>
                     <a class="@(path.Contains("/Customer_Data") ? "is-active" : "")" asp-page="/Shared/Customer_Data/Index">Customers</a>
-                    <a class="@(path.Contains("/Micrometer_Data") ? "is-active" : "")" asp-page="/Shared/Micrometer_Data/Index">Micrometers</a>
-                    <a class="@(path.Contains("/Micrometer_Calibration_Data") ? "is-active" : "")" asp-page="/Shared/Micrometer_Calibration_Data/Index">Micrometer Calibrations</a>
                     @if (isAdmin)
                     {
                         <a class="@(path.Contains("/Admin") ? "is-active" : "")" asp-page="/Admin/Users/Index">Admin</a>

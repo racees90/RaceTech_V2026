@@ -37,6 +37,61 @@ namespace RaceTech.Models
         [Display(Name = "Pass / Fail")]
         public string PassFail { get; set; }
 
+        [Required]
+        [StringLength(8)]
+        [Display(Name = "Calibration Standard")]
+        public string CalibrationStandard { get; set; } = "ISO";
+
+        [StringLength(16)]
+        [Display(Name = "As Found Pass / Fail")]
+        public string AsFoundPassFail { get; set; }
+
+        [StringLength(16)]
+        [Display(Name = "As Left Pass / Fail")]
+        public string AsLeftPassFail { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Due Date")]
+        public DateTime? DueDate { get; set; }
+
+        [StringLength(100)]
+        public string SnapshotInstrumentId { get; set; }
+
+        [StringLength(100)]
+        public string SnapshotToolType { get; set; }
+
+        [StringLength(100)]
+        public string SnapshotSerial { get; set; }
+
+        [StringLength(100)]
+        public string SnapshotModel { get; set; }
+
+        [StringLength(100)]
+        public string SnapshotRange { get; set; }
+
+        [StringLength(100)]
+        public string SnapshotDimension { get; set; }
+
+        [StringLength(32)]
+        public string SnapshotUnit { get; set; }
+
+        [StringLength(200)]
+        public string SnapshotCustomerName { get; set; }
+
+        public bool InstrumentRetired { get; set; }
+
+        [Display(Name = "Uncertainty Model")]
+        public int? UncertaintyModelID { get; set; }
+
+        [StringLength(200)]
+        public string SnapshotUncertaintyModelName { get; set; }
+
+        public double? SnapshotCoverageFactor { get; set; }
+
+        public double? SnapshotExpandedUncertainty { get; set; }
+
+        public virtual UncertaintyModel UncertaintyModel { get; set; }
+
         [StringLength(256)]
         public string Technician { get; set; }
 

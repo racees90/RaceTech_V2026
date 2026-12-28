@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -47,7 +49,27 @@ namespace RaceTech.Pages.Shared.Instrument_Data
                 }
 
                 existing.IsActive = false;
+                existing.IsDeleted = true;
+                existing.DeletedAtUtc = DateTime.UtcNow;
+                existing.DeletedBy = AuditStamp.ResolveUserName(User);
                 AuditStamp.MarkUpdated(existing, AuditStamp.ResolveUserName(User));
+
+                var calibrations = await _context.InstrumentCalibration
+                    .Where(c => c.InstrumentID == existing.InstrumentID)
+                    .ToListAsync();
+                foreach (var calibration in calibrations)
+                {
+                    calibration.InstrumentRetired = true;
+                    if (string.IsNullOrWhiteSpace(calibration.SnapshotInstrumentId))
+                    {
+                        calibration.SnapshotInstrumentId = existing.InstrumentID;
+                        calibration.SnapshotSerial = existing.Serial;
+                        calibration.SnapshotModel = existing.Model;
+                        calibration.SnapshotRange = existing.Range;
+                        calibration.SnapshotUnit = existing.Unit;
+                    }
+                }
+
                 await _context.SaveChangesAsync();
             }
 

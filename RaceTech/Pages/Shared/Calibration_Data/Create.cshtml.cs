@@ -32,6 +32,7 @@ namespace RaceTech.Pages.Shared.Calibration_Data
 
         public SelectList CustomerList { get; set; }
         public SelectList InstrumentList { get; set; }
+        public SelectList UncertaintyModelList { get; set; }
 
         public async Task OnGetAsync(string instrumentId)
         {
@@ -39,7 +40,8 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             {
                 CalDate = DateTime.Today,
                 InstrumentID = instrumentId,
-                Technician = AuditStamp.ResolveUserName(User)
+                Technician = AuditStamp.ResolveUserName(User),
+                CalibrationStandard = CalibrationStandards.Iso
             };
             Points = DefaultPoints();
             await LoadListsAsync();
@@ -66,8 +68,11 @@ namespace RaceTech.Pages.Shared.Calibration_Data
             }
 
             var customer = await _context.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.CustomerID == Calibration.CustomerID);
-            var instrument = await _context.Instrument.FirstOrDefaultAsync(i => i.InstrumentID == Calibration.InstrumentID);
-            if (customer == null || instrument == null)
+            var instrument = await _context.Instrument
+                .Include(i => i.InstrumentType)
+                .Include(i => i.Dimension)
+                .FirstOrDefaultAsync(i => i.InstrumentID == Calibration.InstrumentID);
+            if (customer == null || instrument == null || instrument.IsDeleted)
             {
                 ModelState.AddModelError(string.Empty, "Select a valid customer and instrument.");
                 await LoadListsAsync();
@@ -92,16 +97,26 @@ namespace RaceTech.Pages.Shared.Calibration_Data
                 ? Calibration.Tolerance
                 : (await _context.Dimension.AsNoTracking().FirstOrDefaultAsync(d => d.DimensionID == instrument.DimensionID))?.DefaultTolerance ?? 0.01;
 
-            var computed = InstrumentCalibrationMath.BuildPoints(usablePoints, tolerance);
+            Calibration.CalibrationStandard = CalibrationStandards.Normalize(Calibration.CalibrationStandard);
+            var uncertainty = await CalibrationUncertainty.ResolveAsync(_context, instrument, Calibration.CalibrationStandard, Calibration.UncertaintyModelID);
+            var computed = CalibrationUncertainty.BuildPoints(usablePoints, tolerance, Calibration.CalibrationStandard, uncertainty);
             Calibration.CustomerName = customer.CustomerName;
             Calibration.DimensionID = instrument.DimensionID;
             Calibration.Unit = string.IsNullOrWhiteSpace(Calibration.Unit) ? instrument.Unit : Calibration.Unit;
             Calibration.Tolerance = tolerance;
-            Calibration.PassFail = InstrumentCalibrationMath.OverallPassFail(computed);
+            Calibration.PassFail = InstrumentCalibrationMath.OverallPassFail(computed, Calibration.CalibrationStandard);
+            Calibration.AsFoundPassFail = CalibrationStandards.IsUsa(Calibration.CalibrationStandard)
+                ? InstrumentCalibrationMath.OverallAsFound(computed)
+                : null;
+            Calibration.AsLeftPassFail = CalibrationStandards.IsUsa(Calibration.CalibrationStandard)
+                ? InstrumentCalibrationMath.OverallAsLeft(computed)
+                : null;
             Calibration.Technician = string.IsNullOrWhiteSpace(Calibration.Technician)
                 ? AuditStamp.ResolveUserName(User)
                 : Calibration.Technician;
             Calibration.Points = computed;
+            CalibrationSnapshot.Apply(Calibration, instrument, customer, instrument.Dimension);
+            CalibrationUncertainty.ApplyToCalibration(Calibration, Calibration.CalibrationStandard, uncertainty, computed);
             AuditStamp.MarkCreated(Calibration, AuditStamp.ResolveUserName(User));
 
             instrument.LastCalibrationDate = Calibration.CalDate;
@@ -117,9 +132,11 @@ namespace RaceTech.Pages.Shared.Calibration_Data
         {
             var access = await _access.GetAsync(User);
             var customers = await _access.ScopeCustomers(_context.Customer.AsNoTracking(), access).OrderBy(c => c.CustomerName).ToListAsync();
-            var instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking().Where(i => i.IsActive), access).OrderBy(i => i.InstrumentID).ToListAsync();
+            var instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking().Where(i => i.IsActive && !i.IsDeleted), access).OrderBy(i => i.InstrumentID).ToListAsync();
             CustomerList = new SelectList(customers, "CustomerID", "CustomerName", Calibration?.CustomerID);
             InstrumentList = new SelectList(instruments, "InstrumentID", "InstrumentID", Calibration?.InstrumentID);
+            var models = await _context.UncertaintyModel.AsNoTracking().Where(m => m.IsActive).OrderBy(m => m.Name).ToListAsync();
+            UncertaintyModelList = new SelectList(models, "UncertaintyModelID", "Name", Calibration?.UncertaintyModelID);
         }
 
         private async Task ApplyInstrumentDefaultsAsync()

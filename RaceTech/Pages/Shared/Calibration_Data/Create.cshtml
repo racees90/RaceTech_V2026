@@ -2,18 +2,20 @@
 @model RaceTech.Pages.Shared.Calibration_Data.CreateModel
 @{
     ViewData["Title"] = "New Calibration";
+    var standard = RaceTech.Services.CalibrationStandards.Normalize(Model.Calibration?.CalibrationStandard);
+    var isUsa = RaceTech.Services.CalibrationStandards.IsUsa(standard);
 }
 
 <div class="page-header">
     <div>
         <p class="eyebrow">Lab records</p>
         <h1>New Calibration</h1>
-        <p class="lede">Record nominal references, measured readings, and automatic Pass/Fail.</p>
+        <p class="lede">Choose ISO/IEC 17025 uncertainty or the USA As Found / As Left standard.</p>
     </div>
 </div>
 
 <div class="surface form-surface">
-    <form method="post" data-offline-entity="InstrumentCalibration">
+    <form method="post" data-offline-entity="InstrumentCalibration" id="calibration-form">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <div class="form-grid">
             <div class="form-group">
@@ -26,6 +28,19 @@
                 <label asp-for="Calibration.InstrumentID"></label>
                 <select asp-for="Calibration.InstrumentID" class="form-control" asp-items="Model.InstrumentList">
                     <option value="">-- Select Instrument --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Calibration.CalibrationStandard"></label>
+                <select asp-for="Calibration.CalibrationStandard" class="form-control" id="calibration-standard">
+                    <option value="ISO">ISO/IEC 17025 — With Uncertainty</option>
+                    <option value="USA">USA Standard — As Found / As Left</option>
+                </select>
+            </div>
+            <div class="form-group iso-only">
+                <label asp-for="Calibration.UncertaintyModelID"></label>
+                <select asp-for="Calibration.UncertaintyModelID" class="form-control" asp-items="Model.UncertaintyModelList" id="uncertainty-model">
+                    <option value="">Built-in Standard ISO Calculation</option>
                 </select>
             </div>
             <div class="form-group">
@@ -52,9 +67,11 @@
                 <tr>
                     <th>Point</th>
                     <th>Nominal</th>
-                    <th>Reading 1</th>
-                    <th>Reading 2</th>
-                    <th>Reading 3</th>
+                    <th class="iso-only">Reading 1</th>
+                    <th class="iso-only">Reading 2</th>
+                    <th class="iso-only">Reading 3</th>
+                    <th class="usa-only">As Found</th>
+                    <th class="usa-only">As Left</th>
                 </tr>
             </thead>
             <tbody>
@@ -66,13 +83,17 @@
                         <input type="hidden" asp-for="Points[i].PointNumber" value="@(i + 1)" />
                     </td>
                     <td><input asp-for="Points[i].Nominal" class="form-control mono" /></td>
-                    <td><input asp-for="Points[i].Reading1" class="form-control mono" /></td>
-                    <td><input asp-for="Points[i].Reading2" class="form-control mono" /></td>
-                    <td><input asp-for="Points[i].Reading3" class="form-control mono" /></td>
+                    <td class="iso-only"><input asp-for="Points[i].Reading1" class="form-control mono" /></td>
+                    <td class="iso-only"><input asp-for="Points[i].Reading2" class="form-control mono" /></td>
+                    <td class="iso-only"><input asp-for="Points[i].Reading3" class="form-control mono" /></td>
+                    <td class="usa-only"><input asp-for="Points[i].AsFoundReading" class="form-control mono" /></td>
+                    <td class="usa-only"><input asp-for="Points[i].AsLeftReading" class="form-control mono" /></td>
                 </tr>
             }
             </tbody>
         </table>
+        <p class="muted iso-only">ISO mode uses the built-in GUM calculation (Type A + resolution, k=2) unless a saved Uncertainty Model is selected.</p>
+        <p class="muted usa-only">USA mode records As Found and As Left against nominal and tolerance. Uncertainty is not calculated.</p>
 
         <div class="form-group">
             <label asp-for="Calibration.Notes"></label>
@@ -84,3 +105,7 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <script src="~/js/calibration-form.js" asp-append-version="true"></script>
+}

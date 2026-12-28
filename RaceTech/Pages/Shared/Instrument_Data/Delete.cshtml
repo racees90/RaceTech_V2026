@@ -5,10 +5,11 @@
 }
 
 <div class="surface form-surface">
-    <h1>Archive @Model.Instrument.InstrumentID?</h1>
+    <h1>Retire @Model.Instrument.InstrumentID?</h1>
+    <p class="lede">The tool leaves the active catalog. Historical calibrations and certificates stay available.</p>
     <form method="post">
         <input type="hidden" asp-for="Instrument.InstrumentID" />
-        <button type="submit" class="btn btn-danger">Archive</button>
+        <button type="submit" class="btn btn-danger">Delete tool</button>
         <a asp-page="Index" class="btn btn-ghost">Cancel</a>
     </form>
 </div>

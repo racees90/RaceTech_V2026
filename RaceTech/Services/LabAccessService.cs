@@ -90,6 +90,8 @@ namespace RaceTech.Services
                 return query;
             }
 
+            query = query.Where(i => !i.IsDeleted);
+
             if (access.IsCustomer)
             {
                 var linked = access.LinkedCustomerId ?? -1;

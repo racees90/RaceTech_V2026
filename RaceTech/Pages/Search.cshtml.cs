@@ -43,6 +43,7 @@ namespace RaceTech.Pages
                 .Take(20)
                 .ToListAsync();
             Instruments = await _access.ScopeInstruments(_context.Instrument.AsNoTracking().Include(i => i.Dimension), access)
+                .Where(i => !i.IsDeleted)
                 .Where(i => i.InstrumentID.Contains(term) || i.Serial.Contains(term) || (i.Model != null && i.Model.Contains(term)))
                 .Take(20)
                 .ToListAsync();

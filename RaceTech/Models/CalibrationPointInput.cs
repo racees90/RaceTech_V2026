@@ -17,5 +17,11 @@ namespace RaceTech.Models
 
         [Display(Name = "Reading 3")]
         public double? Reading3 { get; set; }
+
+        [Display(Name = "As Found")]
+        public double? AsFoundReading { get; set; }
+
+        [Display(Name = "As Left")]
+        public double? AsLeftReading { get; set; }
     }
 }

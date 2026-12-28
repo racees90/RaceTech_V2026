@@ -37,6 +37,7 @@ namespace RaceTech.Pages.Shared.Instrument_Data
             Instruments = await _access.ScopeInstruments(
                     _context.Instrument.AsNoTracking().Include(i => i.Dimension).Include(i => i.InstrumentType).Include(i => i.Customer),
                     access)
+                .Where(i => !i.IsDeleted)
                 .OrderBy(i => i.InstrumentID)
                 .ToListAsync();
             Dimensions = await _context.Dimension.AsNoTracking().OrderBy(d => d.Name).ToListAsync();
