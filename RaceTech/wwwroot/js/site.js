@@ -19,6 +19,15 @@
             sidebarToggle.addEventListener("click", function () {
                 sidebar.classList.toggle("is-open");
             });
+            document.addEventListener("click", function (event) {
+                if (!sidebar.classList.contains("is-open")) {
+                    return;
+                }
+                if (sidebar.contains(event.target) || sidebarToggle.contains(event.target)) {
+                    return;
+                }
+                sidebar.classList.remove("is-open");
+            });
         }
 
         document.querySelectorAll("[data-table-search]").forEach(function (input) {

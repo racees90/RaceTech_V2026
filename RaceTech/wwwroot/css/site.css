@@ -121,6 +121,7 @@ h2 { font-size: 1.15rem; }
     box-shadow: var(--shadow);
 }
 .surface, .landing, .certificate { padding: 1.15rem 1.2rem; margin-bottom: 1rem; }
+.surface { overflow-x: auto; }
 .form-surface { max-width: 980px; }
 
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
@@ -130,6 +131,7 @@ h2 { font-size: 1.15rem; }
 .metric-card strong { font-size: 1.35rem; }
 
 .chart-grid, .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+.chart-grid canvas, .split-grid canvas { width: 100%; max-width: 100%; height: auto; display: block; }
 .form-grid, .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
 
 .btn, .icon-btn, button.btn {
@@ -144,7 +146,7 @@ h2 { font-size: 1.15rem; }
 .btn-primary { background: linear-gradient(135deg, var(--accent), #2bb8d6); color: #042018; font-weight: 700; }
 .btn-ghost, .btn-info, .btn-light, .btn-link { background: var(--bg-soft); color: var(--text); border-color: var(--border); }
 .btn-danger { background: color-mix(in srgb, var(--danger) 18%, var(--bg-soft)); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
-.btn-sm { padding: 0.35rem 0.65rem; font-size: 0.85rem; }
+.btn-sm { padding: 0.35rem 0.65rem; font-size: 0.85rem; white-space: nowrap; }
 .icon-btn { background: var(--bg-soft); color: var(--text); border-color: var(--border); width: 40px; height: 40px; padding: 0; }
 
 .form-group { margin-bottom: 0.85rem; }
@@ -224,9 +226,13 @@ dl.row { display: grid; grid-template-columns: 180px 1fr; gap: 0.35rem 1rem; }
 @media (max-width: 960px) {
     .app-shell { grid-template-columns: 1fr; }
     .sidebar { position: fixed; z-index: 30; transform: translateX(-105%); transition: transform 180ms ease; }
-    .sidebar.is-open { transform: none; }
+    .sidebar.is-open { transform: none; box-shadow: 0 0 0 100vmax rgba(2, 8, 16, 0.55); }
     .sidebar-toggle { display: inline-grid; place-items: center; }
     .account-name { display: none; }
+    .topbar { flex-wrap: wrap; }
+    .top-search { order: 3; flex: 1 1 100%; }
+    .chart-grid, .split-grid { grid-template-columns: 1fr; }
+    .content { padding: 1rem 0.9rem 2rem; }
 }
 
 .certificate-id, .standard-label { margin: 0.2rem 0; }

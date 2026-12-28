@@ -11,8 +11,10 @@
         var data = [];
         try { data = JSON.parse(raw); } catch (e) { data = []; }
         var ctx = canvas.getContext("2d");
-        var width = canvas.clientWidth || 320;
-        var height = canvas.height || 180;
+        var width = canvas.clientWidth || canvas.parentElement?.clientWidth || 320;
+        var height = Number(canvas.getAttribute("height")) || 180;
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
         canvas.width = width * (window.devicePixelRatio || 1);
         canvas.height = height * (window.devicePixelRatio || 1);
         ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
