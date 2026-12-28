@@ -27,7 +27,7 @@ Use this on `racevm` or any Linux workstation:
 ```bash
 git clone https://github.com/racees90/RaceTech_V2026.git
 cd RaceTech_V2026
-git checkout cursor/linux-server-offline-sync-c1bb
+git checkout cursor/metrology-lab-dashboard-fb18
 
 dotnet restore RaceTech.sln
 dotnet build RaceTech.sln
@@ -61,14 +61,16 @@ cp .env.example .env
 nano .env   # set POSTGRES_PASSWORD to a strong unique value
 docker compose up -d --build
 docker compose ps
-curl -i http://127.0.0.1:8085/health
+curl -i http://127.0.0.1:8088/health
 ```
 
-The app container listens on port `8080` internally and is published on host port `8085` by default (`${APP_PORT:-8085}:8080`) so it does not collide with another service on `8080`. Other machines on the lab Wi-Fi can open `http://<server-lan-ip>:8085`. Change the published port with one line in `.env`:
+The app container listens on port `8080` internally and is published on host port `8088` by default (`${APP_PORT:-8088}:8080`) so it does not collide with services already using `8080`, `8081`, `8085`, `8090`, or `8100`. Other machines on the lab Wi-Fi can open `http://<server-lan-ip>:8088`. Change the published port with one line in `.env`:
 
 ```bash
-APP_PORT=8085
+APP_PORT=8088
 ```
+
+The full Ubuntu/Linux install, update, backup, and operations steps for `nasrace` are in [`SERVER_DEPLOYMENT_MANUAL.md`](SERVER_DEPLOYMENT_MANUAL.md).
 
 Compose starts:
 

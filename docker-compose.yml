@@ -16,13 +16,15 @@ services:
       start_period: 10s
 
   app:
-    build: .
+    build:
+      context: .
+      network: host
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "${APP_PORT:-8085}:8080"
+      - "${APP_PORT:-8088}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       PORT: 8080
@@ -31,6 +33,8 @@ services:
       DataProtection__KeysPath: /app/keys
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      AuthMessageSenderOptions__SendGridUser: ${SENDGRID_USER:-}
+      AuthMessageSenderOptions__SendGridKey: ${SENDGRID_KEY:-}
     volumes:
       - racetech-keys:/app/keys
     healthcheck:

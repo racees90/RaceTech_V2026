@@ -1,0 +1,228 @@
+# RaceTech server deployment manual
+
+Linux-first install and operations guide for Rafael's Ubuntu/Debian lab server (`nasrace`). The production stack is Docker Compose: RaceTech plus PostgreSQL 16. The published host port is **8088**.
+
+Local SQLite development is covered in `README.md`. This manual is for the shared lab server.
+
+## 1. Server Prerequisites
+
+Install Git, Docker Engine, and the Docker Compose plugin.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+. /etc/os-release
+sudo curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${ID} ${VERSION_CODENAME} stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"
+```
+
+Log out and back in so the `docker` group membership applies, then confirm:
+
+```bash
+git --version
+docker --version
+docker compose version
+```
+
+## 2. Fresh Installation on Linux Server
+
+Clone the repository. Use a GitHub Personal Access Token if the server does not already have Git credentials, or sign in with the GitHub CLI.
+
+```bash
+# Option A: GitHub CLI
+sudo apt-get install -y gh
+gh auth login
+gh repo clone racees90/RaceTech_V2026
+cd RaceTech_V2026
+
+# Option B: HTTPS clone with a Personal Access Token
+# git clone https://<GITHUB_USERNAME>:<PERSONAL_ACCESS_TOKEN>@github.com/racees90/RaceTech_V2026.git
+# cd RaceTech_V2026
+```
+
+Check out the metrology lab branch and create `.env`:
+
+```bash
+git checkout cursor/metrology-lab-dashboard-fb18
+cp .env.example .env
+nano .env
+```
+
+Set at least:
+
+```bash
+POSTGRES_PASSWORD=choose-a-strong-unique-password
+APP_PORT=8088
+```
+
+Optional first-Admin seed, if you do not want to register the first account in the browser:
+
+```bash
+ADMIN_EMAIL=admin@lab.local
+ADMIN_PASSWORD=choose-a-strong-admin-password
+```
+
+Build and start. Compose uses host networking during `dotnet restore` so NuGet is reached through the server network instead of the Docker bridge:
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+PostgreSQL data lives in the named volume `racetech-pgdata`. Data Protection keys live in `racetech-keys`. Both survive container rebuilds.
+
+## 3. Firewall & LAN / Wi-Fi Access
+
+Allow the published port, then verify the health endpoint on the server:
+
+```bash
+sudo ufw allow 8088/tcp
+sudo ufw status
+curl -i http://127.0.0.1:8088/health
+```
+
+Print the LAN / Wi-Fi URL for phones and lab PCs:
+
+```bash
+echo "http://$(hostname -I | awk '{print $1}'):8088"
+```
+
+Open that URL from another device on the same network. If UFW is inactive, enable it only after you have allowed SSH and 8088:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 8088/tcp
+sudo ufw enable
+```
+
+## 4. First-Time Admin Setup & User Management
+
+RaceTech uses three roles: `Admin`, `Technician`, and `Customer`.
+
+1. If `ADMIN_EMAIL` and `ADMIN_PASSWORD` were set in `.env` before the first start, Compose seeds that Admin account.
+2. Otherwise open the site and **Register** the first account. That first registered user becomes `Admin`.
+3. After an Admin exists, public registration closes. Later users must be created from the **Admin** tab.
+
+Create lab accounts:
+
+1. Sign in as Admin.
+2. Open **Admin**.
+3. Choose **Add User**.
+4. Enter email and a temporary password.
+5. Set Role to `Technician` or `Customer`.
+6. For a `Customer` account, link the matching Customer record so the user can view only that customer's instruments and certificates.
+
+Customers are view-only. Technicians can create and edit lab records they own. Admins can see every record and manage users.
+
+To set a temporary password later: **Admin** → open the user → **Set temporary password**. Until SendGrid is enabled, this is the password-recovery path.
+
+## 5. Updating an Existing Server Installation
+
+Pull the latest branch and rebuild. Named volumes keep PostgreSQL data and sign-in keys.
+
+```bash
+cd RaceTech_V2026
+git fetch origin
+git checkout cursor/metrology-lab-dashboard-fb18
+git pull origin cursor/metrology-lab-dashboard-fb18
+docker compose up -d --build
+docker compose ps
+curl -i http://127.0.0.1:8088/health
+```
+
+If the existing `.env` still has `APP_PORT=8085`, change it to `APP_PORT=8088` before rebuilding, then reopen the firewall for 8088.
+
+Startup applies additive schema upgrades for catalog, Identity, workflow, and Uncertainty Model tables. Do not run `docker compose down -v` during an update.
+
+## 6. Database Backup & Restore
+
+Back up PostgreSQL to a dated SQL file:
+
+```bash
+docker compose exec -T db pg_dump -U racetech racetech > "racetech-$(date +%F).sql"
+ls -l racetech-*.sql
+```
+
+Copy the dump off the server if you keep off-box backups.
+
+**Warning:** restore replaces the current RaceTech database contents. Take a fresh backup first. Do not restore unless you intend to overwrite live lab records.
+
+```bash
+# WARNING: destructive restore. This overwrites the current racetech database.
+docker compose exec -T db psql -U racetech -d racetech -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+cat racetech-2026-12-28.sql | docker compose exec -T db psql -U racetech racetech
+docker compose restart app
+```
+
+**Warning:** `docker compose down -v` deletes PostgreSQL data and Data Protection keys. Use it only when you intend to reset the server to an empty database.
+
+## 7. Optional: Enabling SendGrid Password Recovery Later
+
+Forgot Password and Reset Password pages are already in the app. Email stays disabled until SendGrid credentials are present.
+
+1. Edit `.env` and add:
+
+```bash
+SENDGRID_USER=apikey
+SENDGRID_KEY=your-sendgrid-api-key
+```
+
+2. Recreate the app container so Compose picks up the new environment:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Until those values are set, Admins continue to set temporary passwords from the **Admin** tab.
+
+## 8. Troubleshooting & Useful Commands
+
+Container status:
+
+```bash
+docker compose ps
+```
+
+Follow application logs:
+
+```bash
+docker compose logs -f app
+```
+
+Follow database logs:
+
+```bash
+docker compose logs -f db
+```
+
+Restart without deleting data:
+
+```bash
+docker compose restart
+```
+
+Change the published port:
+
+```bash
+nano .env          # set APP_PORT=8088 or another free port
+docker compose up -d
+sudo ufw allow 8088/tcp
+```
+
+Check whether the port is listening and whether the firewall allows it:
+
+```bash
+sudo ss -ltnp | grep 8088
+sudo ufw status verbose
+curl -i http://127.0.0.1:8088/health
+```
+
+If `docker compose up -d --build` fails during `dotnet restore` with NuGet or DNS timeouts, confirm `docker-compose.yml` still has `build.network: host`, then rebuild.
+
+If the health check fails after an update, inspect `docker compose logs -f app` and confirm PostgreSQL is healthy in `docker compose ps`.
