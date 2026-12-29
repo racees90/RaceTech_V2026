@@ -19,11 +19,13 @@ namespace RaceTech.Pages.Admin.Users
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ApplicationDbContext _context;
+        private readonly PasswordResetService _resets;
 
-        public EditModel(UserManager<ApplicationUser> userManager, ApplicationDbContext context)
+        public EditModel(UserManager<ApplicationUser> userManager, ApplicationDbContext context, PasswordResetService resets)
         {
             _userManager = userManager;
             _context = context;
+            _resets = resets;
         }
 
         [BindProperty]
@@ -33,6 +35,7 @@ namespace RaceTech.Pages.Admin.Users
         public SelectList RoleList { get; set; }
         public string Status { get; set; }
         public bool IsSelf { get; set; }
+        public string GeneratedResetUrl { get; set; }
 
         public class InputModel
         {
@@ -123,6 +126,26 @@ namespace RaceTech.Pages.Admin.Users
 
             await _userManager.SetLockoutEndDateAsync(user, null);
             return RedirectToPage("./Index");
+        }
+
+        public async Task<IActionResult> OnPostGenerateResetLinkAsync()
+        {
+            var user = await _userManager.FindByIdAsync(Input.Id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            if (await _resets.IsDisabledAsync(user))
+            {
+                ModelState.AddModelError(string.Empty, "Unlock this account before generating a reset link.");
+                await LoadAsync(user);
+                return Page();
+            }
+
+            GeneratedResetUrl = await _resets.CreateResetUrlAsync(Request, user);
+            await LoadAsync(user);
+            return Page();
         }
 
         public async Task<IActionResult> OnPostResetPasswordAsync()

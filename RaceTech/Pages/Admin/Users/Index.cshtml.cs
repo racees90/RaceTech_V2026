@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Data;
@@ -17,14 +18,19 @@ namespace RaceTech.Pages.Admin.Users
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ApplicationDbContext _context;
+        private readonly ILabEmailSender _emailSender;
 
-        public IndexModel(UserManager<ApplicationUser> userManager, ApplicationDbContext context)
+        public IndexModel(UserManager<ApplicationUser> userManager, ApplicationDbContext context, ILabEmailSender emailSender)
         {
             _userManager = userManager;
             _context = context;
+            _emailSender = emailSender;
         }
 
         public IList<AdminUserRow> Users { get; set; } = new List<AdminUserRow>();
+
+        [TempData]
+        public string StatusMessage { get; set; }
 
         public async Task OnGetAsync()
         {
@@ -45,6 +51,39 @@ namespace RaceTech.Pages.Admin.Users
                     EmailConfirmed = user.EmailConfirmed
                 });
             }
+        }
+
+        public async Task<IActionResult> OnPostSendTestEmailAsync()
+        {
+            var admin = await _userManager.GetUserAsync(User);
+            var to = admin?.Email ?? admin?.UserName;
+            if (string.IsNullOrWhiteSpace(to))
+            {
+                StatusMessage = "The signed-in Admin account has no email address.";
+                return RedirectToPage();
+            }
+
+            if (!_emailSender.IsConfigured)
+            {
+                StatusMessage = "Email is not configured. Set SMTP settings before sending a test message.";
+                return RedirectToPage();
+            }
+
+            try
+            {
+                await _emailSender.SendAsync(
+                    to,
+                    "RaceTech test email",
+                    "<p>This is a RaceTech test email. Password recovery delivery is working.</p>",
+                    "This is a RaceTech test email. Password recovery delivery is working.");
+                StatusMessage = "Test email sent to " + to + ".";
+            }
+            catch (Exception)
+            {
+                StatusMessage = "The test email could not be sent. Check the SMTP settings and logs.";
+            }
+
+            return RedirectToPage();
         }
     }
 

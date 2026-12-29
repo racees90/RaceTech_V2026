@@ -143,7 +143,7 @@ Create lab accounts:
 
 Customers are view-only. Technicians can create and edit lab records they own. Admins can see every record and manage users.
 
-To set a temporary password later: **Admin** → open the user → **Set temporary password**. Until SendGrid is enabled, this is the password-recovery path.
+To set a temporary password later: **Admin** → open the user → **Set temporary password**. Admins can also generate a one-time reset link from the same page.
 
 ## 5. Updating an Existing Server Installation
 
@@ -197,25 +197,71 @@ docker compose restart app
 
 **Warning:** `docker compose down -v` deletes PostgreSQL data and Data Protection keys. Use it only when you intend to reset the server to an empty database.
 
-## 7. Optional: Enabling SendGrid Password Recovery Later
+## 7. Email Password Recovery
 
-Forgot Password and Reset Password pages are already in the app. Email stays disabled until SendGrid credentials are present.
+Forgot Password is on the login page for every role. Delivery uses SMTP. If SMTP is not configured, the app still starts and the Forgot Password page tells the user to contact an administrator.
 
-1. Edit `.env` and add:
+Set `PUBLIC_BASE_URL` to the address people type in the browser, for example `http://192.168.1.10:8088` on the LAN or `https://lab.example.com` behind Cloudflare Tunnel. Reset links are built from that value so they stay correct behind a proxy.
+
+### Brevo (recommended free option)
+
+1. Create a free Brevo account and an SMTP key.
+2. Add these lines to `.env`:
 
 ```bash
-SENDGRID_USER=apikey
-SENDGRID_KEY=your-sendgrid-api-key
+PUBLIC_BASE_URL=http://YOUR-LAN-IP:8088
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USERNAME=your-brevo-smtp-login
+SMTP_PASSWORD=your-brevo-smtp-key
+SMTP_FROM_ADDRESS=lab@example.com
+SMTP_FROM_NAME=RaceTech
+SMTP_TLS_MODE=StartTls
 ```
 
-2. Recreate the app container so Compose picks up the new environment:
+Port `465` uses implicit TLS (`SMTP_TLS_MODE=SslOnConnect`). Port `2525` also works with STARTTLS if 587 is blocked.
+
+3. If the domain DNS is on Cloudflare, add Brevo's records in the Cloudflare DNS tab:
+   - the DKIM TXT/CNAME records Brevo shows for the domain
+   - the Brevo SPF include, typically `include:spf.brevo.com`, merged into the existing SPF TXT record
+   - a DMARC TXT record such as `_dmarc` = `v=DMARC1; p=none`
+   Keep those records DNS-only (grey cloud) unless Brevo says otherwise.
+
+4. Recreate the app:
 
 ```bash
 docker compose up -d
 docker compose ps
 ```
 
-Until those values are set, Admins continue to set temporary passwords from the **Admin** tab.
+5. Sign in as Admin, open **Admin**, and click **Send test email**.
+
+### Gmail with an app password
+
+```bash
+PUBLIC_BASE_URL=http://YOUR-LAN-IP:8088
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your-gmail-address
+SMTP_PASSWORD=your-16-character-app-password
+SMTP_FROM_ADDRESS=your-gmail-address
+SMTP_FROM_NAME=RaceTech
+SMTP_TLS_MODE=StartTls
+```
+
+Amazon SES and other SMTP providers use the same variables with that provider's host, port, and TLS mode.
+
+### Admin fallback and container password reset
+
+If email is down, open **Admin** → **Manage** and either set a temporary password or **Generate one-time reset link**.
+
+To reset an Admin password from the server without putting the password on the command line:
+
+```bash
+docker compose exec app dotnet RaceTech.dll reset-admin-password --email admin@lab.local
+```
+
+The command prompts for the new password. Do not pass the password as an argument.
 
 ## 8. Troubleshooting & Useful Commands
 

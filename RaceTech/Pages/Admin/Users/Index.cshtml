@@ -8,12 +8,19 @@
     <div>
         <p class="eyebrow">Admin</p>
         <h1>User Management</h1>
-        <p class="lede">Create lab accounts, assign roles, and reset passwords until SendGrid is enabled.</p>
+        <p class="lede">Create lab accounts, assign roles, send a test email, and issue password reset links.</p>
     </div>
     <div class="page-actions">
+        <form method="post" asp-page-handler="SendTestEmail">
+            <button type="submit" class="btn btn-ghost">Send test email</button>
+        </form>
         <a class="btn btn-primary" asp-page="Create">Add User</a>
     </div>
 </div>
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <p class="alert alert-info" data-admin-status>@Model.StatusMessage</p>
+}
 
 <div class="surface">
     <table class="table" id="admin-users-table">

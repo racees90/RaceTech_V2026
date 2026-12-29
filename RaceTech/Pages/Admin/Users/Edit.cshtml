@@ -34,6 +34,19 @@
         </div>
     </form>
 
+    @if (!string.IsNullOrWhiteSpace(Model.GeneratedResetUrl))
+    {
+        <div class="alert alert-info" data-reset-link>
+            <p>One-time reset link. It expires in 1 hour. Hand it to the user; do not email it from this screen unless you choose to.</p>
+            <p class="mono">@Model.GeneratedResetUrl</p>
+        </div>
+    }
+
+    <form method="post" asp-page-handler="GenerateResetLink" class="stack-form">
+        <input type="hidden" asp-for="Input.Id" />
+        <button type="submit" class="btn btn-ghost">Generate one-time reset link</button>
+    </form>
+
     <form method="post" asp-page-handler="ResetPassword" class="stack-form">
         <input type="hidden" asp-for="Input.Id" />
         <div class="form-group">

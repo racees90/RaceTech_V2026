@@ -35,6 +35,14 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       AuthMessageSenderOptions__SendGridUser: ${SENDGRID_USER:-}
       AuthMessageSenderOptions__SendGridKey: ${SENDGRID_KEY:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-}
+      Smtp__FromName: ${SMTP_FROM_NAME:-RaceTech}
+      Smtp__TlsMode: ${SMTP_TLS_MODE:-StartTls}
+      PasswordReset__PublicBaseUrl: ${PUBLIC_BASE_URL:-}
     volumes:
       - racetech-keys:/app/keys
     healthcheck:

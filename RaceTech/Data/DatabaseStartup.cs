@@ -12,7 +12,12 @@ namespace RaceTech.Data
     {
         public static void Initialize(IApplicationBuilder app)
         {
-            using var scope = app.ApplicationServices.CreateScope();
+            Initialize(app.ApplicationServices);
+        }
+
+        public static void Initialize(IServiceProvider services)
+        {
+            using var scope = services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
                 .CreateLogger("RaceTech.Data.DatabaseStartup");

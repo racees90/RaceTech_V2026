@@ -116,7 +116,7 @@ RaceTech uses three Identity roles: `Admin`, `Technician`, and `Customer`.
 - The first account on a fresh database becomes `Admin`. Optional `ADMIN_EMAIL` / `ADMIN_PASSWORD` can also seed that first Admin.
 - After an Admin exists, public registration closes. Admins add users from the **Admin** tab.
 - Technicians see only records they created. Customers are view-only and limited to their linked Customer record.
-- Forgot Password / Reset Password pages are ready for SendGrid. Until email is configured, an Admin can set a temporary password.
+- Users of every role can use **Forgot password** on the login page. SMTP is the primary delivery path; SendGrid remains optional. Until email is configured, an Admin can set a temporary password or generate a one-time reset link.
 
 
 
@@ -159,9 +159,9 @@ export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=r
 dotnet run --project RaceTech/RaceTech.csproj
 ```
 
-## SendGrid
+## Email and password recovery
 
-Email confirmation uses SendGrid when `AuthMessageSenderOptions:SendGridKey` is set. Store the key in user secrets or environment variables; do not commit it.
+Password recovery uses SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDRESS`, `SMTP_FROM_NAME`, `SMTP_TLS_MODE`). Set `PUBLIC_BASE_URL` when reset links must use an external host. SendGrid remains optional when `AuthMessageSenderOptions:SendGridKey` is set. Store secrets in environment variables; do not commit them.
 
 ```bash
 dotnet user-secrets set "AuthMessageSenderOptions:SendGridKey" "YOUR_SENDGRID_KEY" --project RaceTech/RaceTech.csproj
