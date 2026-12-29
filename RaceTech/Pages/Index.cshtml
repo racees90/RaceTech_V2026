@@ -55,19 +55,19 @@ else
     <div class="chart-grid">
         <section class="surface">
             <h2>Instruments by Dimension</h2>
-            <canvas id="chart-instruments" height="180" data-chart='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(snap.InstrumentsByDimension))'></canvas>
+            <canvas id="chart-instruments" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.InstrumentsByDimension)"></canvas>
         </section>
         <section class="surface">
             <h2>Calibrations by Dimension</h2>
-            <canvas id="chart-calibrations" height="180" data-chart='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(snap.CalibrationsByDimension))'></canvas>
+            <canvas id="chart-calibrations" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.CalibrationsByDimension)"></canvas>
         </section>
         <section class="surface">
             <h2>Pass / Fail</h2>
-            <canvas id="chart-passfail" height="180" data-chart='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(snap.PassFailDistribution))'></canvas>
+            <canvas id="chart-passfail" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.PassFailDistribution)"></canvas>
         </section>
         <section class="surface">
             <h2>Due Status</h2>
-            <canvas id="chart-due" height="180" data-chart='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(snap.DueStatusDistribution))'></canvas>
+            <canvas id="chart-due" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.DueStatusDistribution)"></canvas>
         </section>
     </div>
 

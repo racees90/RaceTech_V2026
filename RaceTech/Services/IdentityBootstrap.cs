@@ -67,14 +67,16 @@ namespace RaceTech.Services
             }
 
             admins = await users.GetUsersInRoleAsync(LabRoles.Admin).ConfigureAwait(false);
-            var allUsers = users.Users.OrderBy(u => u.Id).ToList();
-            if (admins.Count == 0 && allUsers.Count > 0)
+            if (admins.Count == 0)
             {
-                var first = allUsers[0];
-                first.EmailConfirmed = true;
-                await users.UpdateAsync(first).ConfigureAwait(false);
-                await users.AddToRoleAsync(first, LabRoles.Admin).ConfigureAwait(false);
-                logger.LogInformation("Promoted the earliest existing account to Admin because no administrator existed.");
+                var candidate = await FindBootstrapAdminCandidateAsync(users).ConfigureAwait(false);
+                if (candidate != null)
+                {
+                    candidate.EmailConfirmed = true;
+                    await users.UpdateAsync(candidate).ConfigureAwait(false);
+                    await users.AddToRoleAsync(candidate, LabRoles.Admin).ConfigureAwait(false);
+                    logger.LogInformation("Promoted an existing non-customer account to Admin because no administrator existed.");
+                }
             }
 
             foreach (var user in users.Users.ToList())
@@ -85,6 +87,21 @@ namespace RaceTech.Services
                     await users.AddToRoleAsync(user, LabRoles.Technician).ConfigureAwait(false);
                 }
             }
+        }
+
+        private static async Task<ApplicationUser> FindBootstrapAdminCandidateAsync(UserManager<ApplicationUser> users)
+        {
+            foreach (var user in users.Users.OrderBy(u => u.Id).ToList())
+            {
+                if (await users.IsInRoleAsync(user, LabRoles.Customer).ConfigureAwait(false))
+                {
+                    continue;
+                }
+
+                return user;
+            }
+
+            return null;
         }
 
         private static string FirstNonEmpty(params string[] values)

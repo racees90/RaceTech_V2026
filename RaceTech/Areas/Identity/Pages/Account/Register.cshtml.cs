@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -72,47 +73,57 @@ namespace RaceTech.Areas.Identity.Pages.Account
         {
             returnUrl = returnUrl ?? Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-            RegistrationOpen = await IsBootstrapRegistrationOpenAsync();
-            if (!RegistrationOpen)
+            await BootstrapRegistrationLock.WaitAsync().ConfigureAwait(false);
+            try
             {
-                ModelState.AddModelError(string.Empty, "Accounts are managed by the lab administrator.");
+                RegistrationOpen = await IsBootstrapRegistrationOpenAsync();
+                if (!RegistrationOpen)
+                {
+                    ModelState.AddModelError(string.Empty, "Accounts are managed by the lab administrator.");
+                    return Page();
+                }
+
+                if (ModelState.IsValid)
+                {
+                    var isFirstAdmin = !await _access.AdminExistsAsync();
+                    var user = new ApplicationUser
+                    {
+                        UserName = Input.Email,
+                        Email = Input.Email,
+                        EmailConfirmed = isFirstAdmin
+                    };
+                    var result = await _userManager.CreateAsync(user, Input.Password);
+                    if (result.Succeeded)
+                    {
+                        _logger.LogInformation("User created a new account with password.");
+                        if (isFirstAdmin && !await _access.AdminExistsAsync())
+                        {
+                            await _userManager.AddToRoleAsync(user, LabRoles.Admin);
+                        }
+                        else
+                        {
+                            await _userManager.AddToRoleAsync(user, LabRoles.Technician);
+                        }
+
+                        await _signInManager.SignInAsync(user, isPersistent: false);
+                        return LocalRedirect(returnUrl);
+                    }
+
+                    foreach (var error in result.Errors)
+                    {
+                        ModelState.AddModelError(string.Empty, error.Description);
+                    }
+                }
+
                 return Page();
             }
-
-            if (ModelState.IsValid)
+            finally
             {
-                var isFirstAdmin = !await _access.AdminExistsAsync();
-                var user = new ApplicationUser
-                {
-                    UserName = Input.Email,
-                    Email = Input.Email,
-                    EmailConfirmed = isFirstAdmin
-                };
-                var result = await _userManager.CreateAsync(user, Input.Password);
-                if (result.Succeeded)
-                {
-                    _logger.LogInformation("User created a new account with password.");
-                    if (isFirstAdmin)
-                    {
-                        await _userManager.AddToRoleAsync(user, LabRoles.Admin);
-                    }
-                    else
-                    {
-                        await _userManager.AddToRoleAsync(user, LabRoles.Technician);
-                    }
-
-                    await _signInManager.SignInAsync(user, isPersistent: false);
-                    return LocalRedirect(returnUrl);
-                }
-
-                foreach (var error in result.Errors)
-                {
-                    ModelState.AddModelError(string.Empty, error.Description);
-                }
+                BootstrapRegistrationLock.Release();
             }
-
-            return Page();
         }
+
+        private static readonly SemaphoreSlim BootstrapRegistrationLock = new SemaphoreSlim(1, 1);
 
         private async Task<bool> IsBootstrapRegistrationOpenAsync()
         {

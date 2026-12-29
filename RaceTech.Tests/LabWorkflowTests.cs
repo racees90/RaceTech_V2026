@@ -179,6 +179,23 @@ namespace RaceTech.Tests
             Assert.Contains("sync.user@racetech.test", details);
         }
 
+        [Fact]
+        public async Task SyncBatchRejectsMoreThanOneHundredItems()
+        {
+            var client = await CreateAuthenticatedClientAsync("sync.limit@racetech.test");
+            var token = await GetAntiForgeryTokenAsync(client, "/Shared/Customer_Data/Create");
+            var items = Enumerable.Range(0, 101).Select(i => new
+            {
+                entityType = "Customer",
+                operation = "create",
+                clientSyncId = Guid.NewGuid().ToString(),
+                payload = new { customerName = "Limit " + i }
+            }).ToArray();
+
+            var response = await PostSyncAsync(client, token, new { items });
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
         private async Task<HttpClient> CreateAuthenticatedClientAsync(string email)
         {
             var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions

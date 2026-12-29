@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace RaceTech.Tests
@@ -39,6 +40,26 @@ namespace RaceTech.Tests
             var loginClient = _factory.CreateClient();
             var login = await loginClient.GetStringAsync("/Identity/Account/Login");
             Assert.DoesNotContain("Register as a new user", login);
+        }
+
+        [Fact]
+        public async Task BootstrapDoesNotPromoteACustomerToAdmin()
+        {
+            var admin = await RegisterAsync("admin.keep@racetech.test");
+            var customerId = await CreateCustomerAsync(admin, "Boot Co", "1 Boot Way", "boot@example.com", "5550001111");
+            await CreateUserAsync(admin, "boot.viewer@racetech.test", "LabUser1!", "Customer", customerId);
+
+            using var scope = _factory.Services.CreateScope();
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<RaceTech.Models.ApplicationUser>>();
+            var adminUser = await users.FindByEmailAsync("admin.keep@racetech.test");
+            await users.RemoveFromRoleAsync(adminUser, "Admin");
+
+            await RaceTech.Services.IdentityBootstrap.SeedAsync(scope.ServiceProvider);
+
+            var viewer = await users.FindByEmailAsync("boot.viewer@racetech.test");
+            Assert.False(await users.IsInRoleAsync(viewer, "Admin"));
+            Assert.True(await users.IsInRoleAsync(viewer, "Customer"));
+            Assert.True(await users.IsInRoleAsync(adminUser, "Admin"));
         }
 
         [Fact]
