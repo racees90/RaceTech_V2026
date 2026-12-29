@@ -1,91 +1,133 @@
 ﻿@using Microsoft.AspNetCore.Identity
-@inject SignInManager<IdentityUser> SignInManager
+@using RaceTech.Models
+@using RaceTech.Services
+@inject SignInManager<ApplicationUser> SignInManager
+@inject LabAccessService LabAccess
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var signedIn = SignInManager.IsSignedIn(User);
+    var path = Context.Request.Path.Value ?? "";
+    var isAdmin = signedIn && User.IsInRole(LabRoles.Admin);
+    var isCustomer = signedIn && User.IsInRole(LabRoles.Customer);
+    var canWrite = signedIn && !isCustomer;
+    var registrationOpen = !signedIn && !await LabAccess.AdminExistsAsync();
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - RaceTech</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem("racetech-theme");
+                var theme = stored || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (e) { }
+        })();
+    </script>
     <link rel="stylesheet" href="~/css/site.css" />
-    @if (SignInManager.IsSignedIn(User))
+    @if (signedIn)
     {
         var tokens = Antiforgery.GetAndStoreTokens(Context);
         <meta name="request-verification-token" content="@tokens.RequestToken" />
     }
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-
-                <a asp-page="/Index">
-                    <div>
-                        <img src="~/images/racetech.gif" class="rounded" alt="Cinque Terre" width="125" height="65">
-                    </div>
+<body class="@(signedIn ? "app-signed-in" : "app-signed-out") @(isCustomer ? "is-customer-view" : "")">
+    @if (signedIn)
+    {
+        <div class="app-shell">
+            <aside class="sidebar" id="app-sidebar">
+                <a class="brand" asp-page="/Index">
+                    <span class="brand-mark">RT</span>
+                    <span>
+                        <strong>RaceTech</strong>
+                        <small>Metrology Lab</small>
+                    </span>
                 </a>
-
-          
-                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex flex-sm-row-reverse">
-                    <partial name="_LoginPartial" />
-                    <ul class="navbar-nav flex-grow-1">
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Shared/Index">Home</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Shared/Customer_Data/Index">Customers</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Shared/Micrometer_Data/Index">Micrometers</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Shared/Micrometer_Calibration_Data/Index">Micrometer Calibrations</a>
-                        </li>
-
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+                <nav class="side-nav">
+                    <a class="@(path == "/" ? "is-active" : "")" asp-page="/Index">Dashboard</a>
+                    <a class="@((path.Contains("/Dimension_Data") || path.Contains("/InstrumentType_Data")) ? "is-active" : "")" asp-page="/Shared/Dimension_Data/Index">Dimensions</a>
+                    <a class="@(path.Contains("/Instrument_Data") ? "is-active" : "")" asp-page="/Shared/Instrument_Data/Index">Instruments</a>
+                    <a class="@(path.Contains("/Calibration_Data") && !path.Contains("Micrometer") ? "is-active" : "")" asp-page="/Shared/Calibration_Data/Index">Calibrations</a>
+                    <a class="@(path.Contains("/UncertaintyModel_Data") ? "is-active" : "")" asp-page="/Shared/UncertaintyModel_Data/Index">Uncertainty Models</a>
+                    <a class="@(path.Contains("/Customer_Data") ? "is-active" : "")" asp-page="/Shared/Customer_Data/Index">Customers</a>
+                    @if (isAdmin)
+                    {
+                        <a class="@(path.Contains("/Admin") ? "is-active" : "")" asp-page="/Admin/Users/Index">Admin</a>
+                    }
+                    <a class="@(path.Contains("/Privacy") ? "is-active" : "")" asp-page="/Privacy">Privacy</a>
+                </nav>
+            </aside>
+            <div class="app-main">
+                <header class="topbar">
+                    <button type="button" class="icon-btn sidebar-toggle" id="sidebar-toggle" aria-label="Toggle navigation">☰</button>
+                    <form class="top-search" method="get" asp-page="/Search">
+                        <input class="form-control" type="search" name="q" placeholder="Search instruments, customers, dimensions" />
+                    </form>
+                    <div class="topbar-tools">
+                        @if (canWrite)
+                        {
+                            <span id="offline-sync-pill" class="status-pill is-online">Online</span>
+                            <button type="button" id="offline-sync-now" class="btn btn-ghost btn-sm">Sync now</button>
+                        }
+                        else
+                        {
+                            <span class="status-pill is-online">View only</span>
+                        }
+                        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle theme">◐</button>
+                        <div class="account-menu">
+                            <span class="account-name">@User.Identity.Name</span>
+                            <a class="btn btn-ghost btn-sm" asp-area="Identity" asp-page="/Account/ChangePassword">Password</a>
+                            <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })" method="post">
+                                <button type="submit" class="btn btn-ghost btn-sm">Logout</button>
+                            </form>
+                        </div>
+                    </div>
+                </header>
+                @if (canWrite)
+                {
+                    <div id="offline-sync-banner" class="alert d-none" role="status"></div>
+                }
+                <main class="content" role="main">
+                    @RenderBody()
+                </main>
+                <footer class="app-footer">© 2027 RaceTech · Precision metrology records</footer>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        @if (SignInManager.IsSignedIn(User))
-        {
-            <div id="offline-sync-banner" class="alert d-none" role="status"></div>
-            <div class="offline-sync-bar mb-3">
-                <span id="offline-sync-pill" class="badge badge-success">Online</span>
-                <button type="button" id="offline-sync-now" class="btn btn-sm btn-outline-secondary ml-2">Sync now</button>
+        </div>
+    }
+    else
+    {
+        <header class="auth-topbar">
+            <a class="brand" asp-page="/Index">
+                <span class="brand-mark">RT</span>
+                <strong>RaceTech</strong>
+            </a>
+            <div class="topbar-tools">
+                <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle theme">◐</button>
+                <a class="btn btn-ghost" asp-area="Identity" asp-page="/Account/Login">Login</a>
+                @if (registrationOpen)
+                {
+                    <a class="btn btn-primary" asp-area="Identity" asp-page="/Account/Register">Register</a>
+                }
             </div>
-        }
-        <main role="main" class="pb-3">
+        </header>
+        <main class="auth-main" role="main">
             @RenderBody()
         </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2021 - RaceTech - <a asp-area="" asp-page="/Privacy">Privacy</a>
-        </div>
-    </footer>
+    }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    @if (SignInManager.IsSignedIn(User))
+    @if (canWrite)
     {
         <script src="~/js/offline-sync.js" asp-append-version="true"></script>
     }
-
+    @if (signedIn)
+    {
+        <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    }
     @RenderSection("Scripts", required: false)
 </body>
 </html>

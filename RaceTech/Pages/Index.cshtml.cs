@@ -1,28 +1,37 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Logging;
+using RaceTech.Services;
 
 namespace RaceTech.Pages
 {
-   
     [AllowAnonymous]
     public class IndexModel : PageModel
     {
-        private readonly ILogger<IndexModel> _logger;
+        private readonly DashboardService _dashboard;
+        private readonly LabAccessService _access;
 
-        public IndexModel(ILogger<IndexModel> logger)
+        public IndexModel(DashboardService dashboard, LabAccessService access)
         {
-            _logger = logger;
+            _dashboard = dashboard;
+            _access = access;
         }
 
-        public void OnGet()
-        {
+        public DashboardSnapshot Snapshot { get; set; }
+        public bool CanWrite { get; set; }
+        public bool CanManageCatalog { get; set; }
+        public bool RegistrationOpen { get; set; }
 
+        public async Task OnGetAsync()
+        {
+            RegistrationOpen = !await _access.AdminExistsAsync();
+            if (User?.Identity?.IsAuthenticated == true)
+            {
+                var access = await _access.GetAsync(User);
+                CanWrite = access.CanWrite;
+                CanManageCatalog = access.CanManageCatalog;
+                Snapshot = await _dashboard.LoadAsync(access, _access);
+            }
         }
     }
 }

@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using RaceTech.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Data;
@@ -59,15 +61,39 @@ namespace RaceTech
                 .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
                 .SetApplicationName("RaceTech");
 
-            services.AddDefaultIdentity<IdentityUser>(options =>
+            services.AddDefaultIdentity<ApplicationUser>(options =>
                 options.SignIn.RequireConfirmedAccount = false)
+                .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders();
 
-            services.AddTransient<IEmailSender, EmailSender>();
+            services.AddTransient<EmailSender>();
+            services.AddTransient<IEmailSender>(sp => sp.GetRequiredService<EmailSender>());
+            services.AddTransient<ILabEmailSender>(sp => sp.GetRequiredService<EmailSender>());
             services.Configure<AuthMessageSenderOptions>(
                 Configuration.GetSection("AuthMessageSenderOptions"));
+            services.Configure<SmtpEmailOptions>(options => BindSmtpOptions(Configuration, options));
+            services.Configure<PasswordResetOptions>(options => BindPasswordResetOptions(Configuration, options));
+            services.AddSingleton<PasswordResetRateLimiter>();
+            services.AddSingleton<PublicUrlBuilder>();
+            services.AddScoped<PasswordResetService>();
+            services.Configure<DataProtectionTokenProviderOptions>(options =>
+            {
+                var minutes = 60;
+                int.TryParse(FirstConfig(Configuration, "PasswordReset:TokenLifetimeMinutes", "PASSWORD_RESET_TOKEN_MINUTES"), out var configured);
+                options.TokenLifespan = TimeSpan.FromMinutes(configured > 0 ? configured : minutes);
+                if (int.TryParse(FirstConfig(Configuration, "PasswordReset:TokenLifetimeSeconds", "PASSWORD_RESET_TOKEN_SECONDS"), out var seconds) && seconds > 0)
+                {
+                    options.TokenLifespan = TimeSpan.FromSeconds(seconds);
+                }
+            });
+            services.Configure<SecurityStampValidatorOptions>(options =>
+            {
+                options.ValidationInterval = TimeSpan.Zero;
+            });
             services.AddScoped<LabSyncService>();
+            services.AddScoped<DashboardService>();
+            services.AddScoped<LabAccessService>();
 
             services.AddAntiforgery(options =>
             {
@@ -80,10 +106,22 @@ namespace RaceTech
                 options.Conventions.AuthorizeFolder("/Shared/Customer_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Micrometer_Data");
                 options.Conventions.AuthorizeFolder("/Shared/Micrometer_Calibration_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Dimension_Data");
+                options.Conventions.AuthorizeFolder("/Shared/InstrumentType_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Instrument_Data");
+                options.Conventions.AuthorizeFolder("/Shared/Calibration_Data");
+                options.Conventions.AuthorizeFolder("/Shared/UncertaintyModel_Data");
+                options.Conventions.AuthorizePage("/Search");
+                options.Conventions.AuthorizeFolder("/Admin", "AdminOnly");
                 options.Conventions.AuthorizePage("/Shared/Index");
                 options.Conventions.AllowAnonymousToPage("/Index");
                 options.Conventions.AllowAnonymousToPage("/Privacy");
                 options.Conventions.AllowAnonymousToPage("/Error");
+            });
+
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy("AdminOnly", policy => policy.RequireRole(LabRoles.Admin));
             });
 
             services.AddHealthChecks()
@@ -184,6 +222,58 @@ namespace RaceTech
             });
 
             DatabaseStartup.Initialize(app);
+            IdentityBootstrap.Seed(app);
+        }
+
+        private static void BindSmtpOptions(IConfiguration configuration, SmtpEmailOptions options)
+        {
+            configuration.GetSection("Smtp").Bind(options);
+            options.Host = FirstConfig(configuration, "Smtp:Host", "SMTP_HOST") ?? options.Host;
+            if (int.TryParse(FirstConfig(configuration, "Smtp:Port", "SMTP_PORT"), out var port) && port > 0)
+            {
+                options.Port = port;
+            }
+
+            options.Username = FirstConfig(configuration, "Smtp:Username", "SMTP_USERNAME") ?? options.Username;
+            options.Password = FirstConfig(configuration, "Smtp:Password", "SMTP_PASSWORD") ?? options.Password;
+            options.FromAddress = FirstConfig(configuration, "Smtp:FromAddress", "SMTP_FROM_ADDRESS") ?? options.FromAddress;
+            options.FromName = FirstConfig(configuration, "Smtp:FromName", "SMTP_FROM_NAME") ?? options.FromName ?? "RaceTech";
+            options.TlsMode = FirstConfig(configuration, "Smtp:TlsMode", "SMTP_TLS_MODE") ?? options.TlsMode ?? "StartTls";
+        }
+
+        private static void BindPasswordResetOptions(IConfiguration configuration, PasswordResetOptions options)
+        {
+            configuration.GetSection("PasswordReset").Bind(options);
+            options.PublicBaseUrl = FirstConfig(configuration, "PasswordReset:PublicBaseUrl", "PUBLIC_BASE_URL") ?? options.PublicBaseUrl;
+            if (int.TryParse(FirstConfig(configuration, "PasswordReset:TokenLifetimeMinutes", "PASSWORD_RESET_TOKEN_MINUTES"), out var minutes) && minutes > 0)
+            {
+                options.TokenLifetimeMinutes = minutes;
+            }
+
+            if (int.TryParse(FirstConfig(configuration, "PasswordReset:MaxRequestsPerWindow", "PASSWORD_RESET_MAX_REQUESTS"), out var maxRequests) && maxRequests > 0)
+            {
+                options.MaxRequestsPerWindow = maxRequests;
+            }
+        }
+
+        private static string FirstConfig(IConfiguration configuration, params string[] keys)
+        {
+            foreach (var key in keys)
+            {
+                var value = configuration[key];
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return value;
+                }
+
+                value = System.Environment.GetEnvironmentVariable(key);
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return value;
+                }
+            }
+
+            return null;
         }
 
         private static bool IsApiRequest(HttpRequest request)

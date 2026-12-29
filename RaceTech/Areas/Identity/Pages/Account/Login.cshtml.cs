@@ -11,24 +11,31 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
     public class LoginModel : PageModel
     {
-        private readonly UserManager<IdentityUser> _userManager;
-        private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly LabAccessService _access;
         private readonly ILogger<LoginModel> _logger;
 
-        public LoginModel(SignInManager<IdentityUser> signInManager, 
+        public LoginModel(SignInManager<ApplicationUser> signInManager, 
             ILogger<LoginModel> logger,
-            UserManager<IdentityUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            LabAccessService access)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _access = access;
             _logger = logger;
         }
+
+        public bool RegistrationOpen { get; set; }
 
         [BindProperty]
         public InputModel Input { get; set; }
@@ -67,6 +74,7 @@ namespace RaceTech.Areas.Identity.Pages.Account
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+            RegistrationOpen = !await _access.AdminExistsAsync();
 
             ReturnUrl = returnUrl;
         }
@@ -74,6 +82,8 @@ namespace RaceTech.Areas.Identity.Pages.Account
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
             returnUrl = returnUrl ?? Url.Content("~/");
+
+            RegistrationOpen = !await _access.AdminExistsAsync();
 
             if (ModelState.IsValid)
             {

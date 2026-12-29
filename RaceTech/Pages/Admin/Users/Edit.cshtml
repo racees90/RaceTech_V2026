@@ -1,0 +1,80 @@
+@page
+@model RaceTech.Pages.Admin.Users.EditModel
+@{
+    ViewData["Title"] = "Manage User";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Manage @Model.Input.Email</h1>
+        <p class="lede">Status: @Model.Status</p>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <input type="hidden" asp-for="Input.Id" />
+        <input type="hidden" asp-for="Input.Email" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="Input.Role"></label>
+                <select asp-for="Input.Role" class="form-control" asp-items="Model.RoleList"></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.LinkedCustomerId"></label>
+                <select asp-for="Input.LinkedCustomerId" class="form-control" asp-items="Model.CustomerList">
+                    <option value="">-- None --</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save role</button>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(Model.GeneratedResetUrl))
+    {
+        <div class="alert alert-info" data-reset-link>
+            <p>One-time reset link. It expires in 1 hour. Hand it to the user; do not email it from this screen unless you choose to.</p>
+            <p class="mono">@Model.GeneratedResetUrl</p>
+        </div>
+    }
+
+    <form method="post" asp-page-handler="GenerateResetLink" class="stack-form">
+        <input type="hidden" asp-for="Input.Id" />
+        <button type="submit" class="btn btn-ghost">Generate one-time reset link</button>
+    </form>
+
+    <form method="post" asp-page-handler="ResetPassword" class="stack-form">
+        <input type="hidden" asp-for="Input.Id" />
+        <div class="form-group">
+            <label asp-for="Input.NewPassword"></label>
+            <input asp-for="Input.NewPassword" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-ghost">Set temporary password</button>
+    </form>
+
+    <div class="form-actions">
+        @if (Model.Status == "Locked")
+        {
+            <form method="post" asp-page-handler="Unlock" asp-route-id="@Model.Input.Id">
+                <button type="submit" class="btn btn-ghost">Unlock account</button>
+            </form>
+        }
+        else if (!Model.IsSelf)
+        {
+            <form method="post" asp-page-handler="Lock" asp-route-id="@Model.Input.Id">
+                <button type="submit" class="btn btn-ghost">Lock account</button>
+            </form>
+        }
+        @if (!Model.IsSelf)
+        {
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Input.Id">
+                <button type="submit" class="btn btn-danger">Delete user</button>
+            </form>
+        }
+        <a asp-page="Index" class="btn btn-ghost">Back to users</a>
+    </div>
+</div>

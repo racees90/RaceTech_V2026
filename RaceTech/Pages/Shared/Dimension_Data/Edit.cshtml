@@ -1,0 +1,62 @@
+@page
+@model RaceTech.Pages.Shared.Dimension_Data.EditModel
+@{
+    ViewData["Title"] = "Edit Dimension";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Metrology catalog</p>
+        <h1>Edit Dimension</h1>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Dimension.DimensionID" />
+        <input type="hidden" asp-for="Dimension.ConcurrencyStamp" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="Dimension.Name"></label>
+                <input asp-for="Dimension.Name" class="form-control" />
+                <span asp-validation-for="Dimension.Name" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Dimension.DefaultUnit"></label>
+                <input asp-for="Dimension.DefaultUnit" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Dimension.Units"></label>
+                <input asp-for="Dimension.Units" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Dimension.DefaultTolerance"></label>
+                <input asp-for="Dimension.DefaultTolerance" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Dimension.Icon"></label>
+                <input asp-for="Dimension.Icon" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Dimension.ColorAccent"></label>
+                <input asp-for="Dimension.ColorAccent" class="form-control" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label asp-for="Dimension.Description"></label>
+            <textarea asp-for="Dimension.Description" class="form-control" rows="3"></textarea>
+        </div>
+        <label class="check-row">
+            <input asp-for="Dimension.IsActive" />
+            Active
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+    <form method="post" asp-page-handler="Toggle" asp-route-id="@Model.Dimension.DimensionID" class="inline-form">
+        <button type="submit" class="btn btn-ghost">@(Model.Dimension.IsActive ? "Archive dimension" : "Activate dimension")</button>
+    </form>
+</div>

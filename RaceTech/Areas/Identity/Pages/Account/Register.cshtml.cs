@@ -1,45 +1,45 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
-using System.Text;
-using System.Text.Encodings.Web;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
+using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
     public class RegisterModel : PageModel
     {
-        private readonly SignInManager<IdentityUser> _signInManager;
-        private readonly UserManager<IdentityUser> _userManager;
+        private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly LabAccessService _access;
         private readonly ILogger<RegisterModel> _logger;
-        private readonly IEmailSender _emailSender;
 
         public RegisterModel(
-            UserManager<IdentityUser> userManager,
-            SignInManager<IdentityUser> signInManager,
-            ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser> signInManager,
+            LabAccessService access,
+            ILogger<RegisterModel> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _access = access;
             _logger = logger;
-            _emailSender = emailSender;
         }
 
         [BindProperty]
         public InputModel Input { get; set; }
 
         public string ReturnUrl { get; set; }
+
+        public bool RegistrationOpen { get; set; }
 
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
@@ -65,6 +65,7 @@ namespace RaceTech.Areas.Identity.Pages.Account
         public async Task OnGetAsync(string returnUrl = null)
         {
             ReturnUrl = returnUrl;
+            RegistrationOpen = await IsBootstrapRegistrationOpenAsync();
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
 
@@ -72,43 +73,66 @@ namespace RaceTech.Areas.Identity.Pages.Account
         {
             returnUrl = returnUrl ?? Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-            if (ModelState.IsValid)
+            await BootstrapRegistrationLock.WaitAsync().ConfigureAwait(false);
+            try
             {
-                var user = new IdentityUser { UserName = Input.Email, Email = Input.Email };
-                var result = await _userManager.CreateAsync(user, Input.Password);
-                if (result.Succeeded)
+                RegistrationOpen = await IsBootstrapRegistrationOpenAsync();
+                if (!RegistrationOpen)
                 {
-                    _logger.LogInformation("User created a new account with password.");
+                    ModelState.AddModelError(string.Empty, "Accounts are managed by the lab administrator.");
+                    return Page();
+                }
 
-                    var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                    var callbackUrl = Url.Page(
-                        "/Account/ConfirmEmail",
-                        pageHandler: null,
-                        values: new { area = "Identity", userId = user.Id, code = code, returnUrl = returnUrl },
-                        protocol: Request.Scheme);
-
-                    await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                        $"Please confirm your account by visiting: {callbackUrl}");
-
-                    if (_userManager.Options.SignIn.RequireConfirmedAccount)
+                if (ModelState.IsValid)
+                {
+                    var isFirstAdmin = !await _access.AdminExistsAsync();
+                    var user = new ApplicationUser
                     {
-                        return RedirectToPage("RegisterConfirmation", new { email = Input.Email, returnUrl = returnUrl });
-                    }
-                    else
+                        UserName = Input.Email,
+                        Email = Input.Email,
+                        EmailConfirmed = isFirstAdmin
+                    };
+                    var result = await _userManager.CreateAsync(user, Input.Password);
+                    if (result.Succeeded)
                     {
+                        _logger.LogInformation("User created a new account with password.");
+                        if (isFirstAdmin && !await _access.AdminExistsAsync())
+                        {
+                            await _userManager.AddToRoleAsync(user, LabRoles.Admin);
+                        }
+                        else
+                        {
+                            await _userManager.AddToRoleAsync(user, LabRoles.Technician);
+                        }
+
                         await _signInManager.SignInAsync(user, isPersistent: false);
                         return LocalRedirect(returnUrl);
                     }
+
+                    foreach (var error in result.Errors)
+                    {
+                        ModelState.AddModelError(string.Empty, error.Description);
+                    }
                 }
-                foreach (var error in result.Errors)
-                {
-                    ModelState.AddModelError(string.Empty, error.Description);
-                }
+
+                return Page();
+            }
+            finally
+            {
+                BootstrapRegistrationLock.Release();
+            }
+        }
+
+        private static readonly SemaphoreSlim BootstrapRegistrationLock = new SemaphoreSlim(1, 1);
+
+        private async Task<bool> IsBootstrapRegistrationOpenAsync()
+        {
+            if (await _access.AdminExistsAsync())
+            {
+                return false;
             }
 
-            // If we got this far, something failed, redisplay form
-            return Page();
+            return _userManager.Users.Count() == 0;
         }
     }
 }

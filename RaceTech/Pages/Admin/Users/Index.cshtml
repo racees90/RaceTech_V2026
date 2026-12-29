@@ -1,0 +1,53 @@
+@page
+@model RaceTech.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>User Management</h1>
+        <p class="lede">Create lab accounts, assign roles, send a test email, and issue password reset links.</p>
+    </div>
+    <div class="page-actions">
+        <form method="post" asp-page-handler="SendTestEmail">
+            <button type="submit" class="btn btn-ghost">Send test email</button>
+        </form>
+        <a class="btn btn-primary" asp-page="Create">Add User</a>
+    </div>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <p class="alert alert-info" data-admin-status>@Model.StatusMessage</p>
+}
+
+<div class="surface">
+    <table class="table" id="admin-users-table">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Linked Customer</th>
+                <th>Status</th>
+                <th>Email confirmed</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr data-role="@user.Role" data-status="@user.Status">
+                <td>@user.Email</td>
+                <td><span class="badge @(user.Role == "Admin" ? "badge-pass" : user.Role == "Customer" ? "badge-muted" : "badge-due-current")">@user.Role</span></td>
+                <td>@user.LinkedCustomer</td>
+                <td><span class="badge @(user.Status == "Locked" ? "badge-fail" : "badge-pass")">@user.Status</span></td>
+                <td>@(user.EmailConfirmed ? "Yes" : "No")</td>
+                <td class="row-actions">
+                    <a asp-page="./Edit" asp-route-id="@user.Id">Manage</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,36 +1,37 @@
 ﻿@page
 @model RaceTech.Pages.Shared.Micrometer_Data.IndexModel
-
 @{
-    ViewData["Title"] = "Index";
-    Layout = "~/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Micrometers";
 }
 
-
-<h1>Instrument Index</h1>
-
-<hr />
-
-<div class="container">
-    <div class="row">
-        <div class="col-7">
-            <a asp-page="Create" class="btn btn-info">Create New Micrometer</a>
-            <a asp-page="/Shared/Customer_Data/Create" class="btn btn-info"> Add New Costumer </a>
-            <a asp-page="/Shared/Micrometer_Calibration_Data/Create" class="btn btn-info"> Add New Calibration </a>
-
-
-        </div>
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Legacy dimensional tools</p>
+        <h1>Micrometers</h1>
+        <p class="lede">Existing micrometer records stay available alongside the multi-tool catalog.</p>
     </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a asp-page="Create" class="btn btn-primary">Create New Micrometer</a>
+            <a asp-page="/Shared/Micrometer_Calibration_Data/Create" class="btn btn-ghost">Add New Calibration</a>
+        </div>
+    }
 </div>
 
+<div class="toolbar">
+    <input class="form-control search-input" type="search" placeholder="Search micrometers" data-table-search="#micrometer-table" />
+</div>
 
-    <table class="table">
+<div class="surface">
+    <table class="table" id="micrometer-table">
         <thead>
             <tr>
+                <th>ID</th>
                 <th>Serial</th>
                 <th>Range</th>
                 <th>Scale Division</th>
-                <th>Calibration Frecuency Range</th>
+                <th>Calibration Frequency</th>
                 <th>Enrollment date</th>
                 <th>Created by</th>
                 <th></th>
@@ -39,31 +40,27 @@
         <tbody>
             @foreach (var item in Model.Micrometer)
             {
-                <tr>
-                    <td>
-                        @Html.DisplayFor(modelItem => item.Serial)
-                    </td>
-                    <td>
-                        @Html.DisplayFor(modelItem => item.Range)
-                    </td>
-                    <td>
-                        @Html.DisplayFor(modelItem => item.Scale_Div)
-                    </td>
-                    <td>
-                        @Html.DisplayFor(modelItem => item.CalFrecuency)
-                    </td>
-                    <td>
-                        @Html.DisplayFor(modelItem => item.EnrollmentMicrometer)
-                    </td>
-                    <td class="audit-meta">
-                        @(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)
-                    </td>
-                    <td>
-                        <a asp-page="./Edit" asp-route-id="@item.MicrometerID">Edit</a> |
-                        <a asp-page="./Details" asp-route-id="@item.MicrometerID">Details</a> |
-                        <a asp-page="./Delete" asp-route-id="@item.MicrometerID">Delete</a>
+                <tr data-search="@item.MicrometerID @item.Serial @item.Range">
+                    <td class="mono">@item.MicrometerID</td>
+                    <td class="mono">@item.Serial</td>
+                    <td>@item.Range</td>
+                    <td class="mono">@item.Scale_Div</td>
+                    <td>@item.CalFrecuency</td>
+                    <td class="mono">@item.EnrollmentMicrometer.ToString("yyyy-MM-dd")</td>
+                    <td class="audit-meta">@(string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy)</td>
+                    <td class="row-actions">
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Edit" asp-route-id="@item.MicrometerID">Edit</a>
+                        }
+                        <a asp-page="./Details" asp-route-id="@item.MicrometerID">Details</a>
+                        @if (Model.CanWrite)
+                        {
+                            <a asp-page="./Delete" asp-route-id="@item.MicrometerID">Delete</a>
+                        }
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+</div>

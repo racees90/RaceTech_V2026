@@ -1,0 +1,64 @@
+@page
+@model RaceTech.Pages.Shared.UncertaintyModel_Data.IndexModel
+@{
+    ViewData["Title"] = "Uncertainty Models";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">ISO/IEC 17025</p>
+        <h1>Uncertainty Models</h1>
+        <p class="lede">Reusable GUM budgets for Dimensional, Force, Temperature, and any other dimension.</p>
+    </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="Create">Add Uncertainty Model</a>
+        </div>
+    }
+</div>
+
+<div class="toolbar">
+    <input class="form-control search-input" type="search" placeholder="Search uncertainty models" data-table-search="#uncertainty-table" />
+</div>
+
+<div class="surface">
+    <table class="table" id="uncertainty-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Dimension</th>
+                <th>Unit</th>
+                <th>k</th>
+                <th>Type A</th>
+                <th>Type B contributors</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Models)
+        {
+            <tr data-search="@item.Name @item.Dimension?.Name @item.Unit @item.Notes">
+                <td>
+                    <strong>@item.Name</strong>
+                    <div class="muted">@item.Notes</div>
+                </td>
+                <td>@(item.Dimension?.Name ?? "—")</td>
+                <td class="mono">@item.Unit</td>
+                <td class="mono">@item.CoverageFactor</td>
+                <td>@(item.IncludeTypeA ? "Included" : "Off")</td>
+                <td>@(item.Contributors?.Count ?? 0)</td>
+                <td><span class="badge @(item.IsActive ? "badge-pass" : "badge-muted")">@(item.IsActive ? "Active" : "Archived")</span></td>
+                <td class="row-actions">
+                    <a asp-page="./Details" asp-route-id="@item.UncertaintyModelID">Details</a>
+                    @if (Model.CanWrite)
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.UncertaintyModelID">Edit</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

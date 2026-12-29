@@ -1,0 +1,46 @@
+@page
+@model RaceTech.Pages.Admin.Users.CreateModel
+@{
+    ViewData["Title"] = "Add User";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Add User</h1>
+        <p class="lede">New accounts are email-confirmed immediately so they can sign in on the lab Wi-Fi.</p>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="Input.Email"></label>
+                <input asp-for="Input.Email" class="form-control" />
+                <span asp-validation-for="Input.Email" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.Password"></label>
+                <input asp-for="Input.Password" class="form-control" />
+                <span asp-validation-for="Input.Password" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.Role"></label>
+                <select asp-for="Input.Role" class="form-control" asp-items="Model.RoleList" id="admin-role-select"></select>
+            </div>
+            <div class="form-group" id="linked-customer-group">
+                <label asp-for="Input.LinkedCustomerId"></label>
+                <select asp-for="Input.LinkedCustomerId" class="form-control" asp-items="Model.CustomerList">
+                    <option value="">-- Select Customer --</option>
+                </select>
+                <span asp-validation-for="Input.LinkedCustomerId" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create User</button>
+            <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>

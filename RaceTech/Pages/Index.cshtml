@@ -1,12 +1,93 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = User.Identity?.IsAuthenticated == true ? "Lab Dashboard" : "RaceTech";
 }
 
+@if (User.Identity?.IsAuthenticated != true || Model.Snapshot == null)
+{
+    <section class="landing surface">
+        <p class="eyebrow">RaceTech Metrology</p>
+        <h1>Precision lab records for every instrument on the bench.</h1>
+        <p class="lede">Sign in to open the lab dashboard, manage dimensions, and keep calibrations moving even when Wi-Fi drops.</p>
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-area="Identity" asp-page="/Account/Login">Sign in</a>
+            @if (Model.RegistrationOpen)
+            {
+                <a class="btn btn-ghost" asp-area="Identity" asp-page="/Account/Register">Create account</a>
+            }
+        </div>
+    </section>
+}
+else
+{
+    var snap = Model.Snapshot;
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Authenticated lab</p>
+            <h1>Lab Dashboard</h1>
+            <p class="lede">Live inventory, due status, and recent certificates across every dimension.</p>
+        </div>
+        @if (Model.CanWrite)
+        {
+            <div class="page-actions">
+                <a class="btn btn-primary" asp-page="/Shared/Calibration_Data/Create">New Calibration</a>
+                <a class="btn btn-ghost" asp-page="/Shared/Instrument_Data/Create">Add Instrument</a>
+                @if (Model.CanManageCatalog)
+                {
+                    <a class="btn btn-ghost" asp-page="/Shared/Dimension_Data/Create">Add Dimension</a>
+                }
+                <a class="btn btn-ghost" asp-page="/Shared/Customer_Data/Create">Add Customer</a>
+            </div>
+        }
+    </div>
 
+    <div class="metric-grid" id="dashboard-metrics">
+        <div class="metric-card"><span>Total Instruments</span><strong data-metric="instruments">@snap.TotalInstruments</strong></div>
+        <div class="metric-card"><span>Active Dimensions</span><strong data-metric="dimensions">@snap.ActiveDimensions</strong></div>
+        <div class="metric-card"><span>Total Customers</span><strong data-metric="customers">@snap.TotalCustomers</strong></div>
+        <div class="metric-card"><span>Calibrations Completed</span><strong data-metric="calibrations">@snap.CalibrationsCompleted</strong></div>
+        <div class="metric-card"><span>Due Soon / Overdue</span><strong data-metric="due">@snap.DueSoonInstruments / @snap.OverdueInstruments</strong></div>
+        <div class="metric-card"><span>Overall Pass Rate</span><strong data-metric="pass-rate">@(snap.OverallPassRate.HasValue ? snap.OverallPassRate.Value.ToString("0.0") + "%" : "—")</strong></div>
+        <div class="metric-card"><span>Offline Sync Queue</span><strong data-metric="sync-queue" id="dashboard-sync-queue">0</strong></div>
+    </div>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://docs.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+    <div class="chart-grid">
+        <section class="surface">
+            <h2>Instruments by Dimension</h2>
+            <canvas id="chart-instruments" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.InstrumentsByDimension)"></canvas>
+        </section>
+        <section class="surface">
+            <h2>Calibrations by Dimension</h2>
+            <canvas id="chart-calibrations" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.CalibrationsByDimension)"></canvas>
+        </section>
+        <section class="surface">
+            <h2>Pass / Fail</h2>
+            <canvas id="chart-passfail" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.PassFailDistribution)"></canvas>
+        </section>
+        <section class="surface">
+            <h2>Due Status</h2>
+            <canvas id="chart-due" height="180" data-chart="@System.Text.Json.JsonSerializer.Serialize(snap.DueStatusDistribution)"></canvas>
+        </section>
+    </div>
+
+    <section class="surface">
+        <h2>Recent Calibrations</h2>
+        <ul class="activity-feed">
+            @if (snap.RecentCalibrations.Count == 0)
+            {
+                <li class="muted">No calibrations recorded yet.</li>
+            }
+            @foreach (var item in snap.RecentCalibrations)
+            {
+                <li>
+                    <div>
+                        <a href="@item.Url">@item.Title</a>
+                        <div class="muted">@item.Subtitle · @item.Date.ToString("yyyy-MM-dd") · @(item.CreatedBy ?? "—")</div>
+                    </div>
+                    <span class="badge @(item.PassFail == "Pass" ? "badge-pass" : item.PassFail == "Fail" ? "badge-fail" : "badge-muted")">@item.PassFail</span>
+                </li>
+            }
+        </ul>
+    </section>
+}

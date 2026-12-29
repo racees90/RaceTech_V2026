@@ -1,0 +1,58 @@
+@page
+@model RaceTech.Pages.Shared.UncertaintyModel_Data.DetailsModel
+@{
+    ViewData["Title"] = Model.UncertaintyModel.Name;
+    var item = Model.UncertaintyModel;
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">GUM budget</p>
+        <h1>@item.Name</h1>
+        <p class="lede">@(item.Dimension?.Name) · @item.Unit · k = @item.CoverageFactor</p>
+    </div>
+    <div class="page-actions">
+        @if (Model.CanWrite)
+        {
+            <a class="btn btn-primary" asp-page="./Edit" asp-route-id="@item.UncertaintyModelID">Edit</a>
+            <a class="btn btn-ghost" asp-page="./Delete" asp-route-id="@item.UncertaintyModelID">Delete</a>
+        }
+        <a class="btn btn-ghost" asp-page="./Index">Back to list</a>
+    </div>
+</div>
+
+<div class="metric-grid compact">
+    <div class="metric-card"><span>Coverage factor k</span><strong class="mono">@item.CoverageFactor</strong></div>
+    <div class="metric-card"><span>Type A</span><strong>@(item.IncludeTypeA ? "Included from readings" : "Off")</strong></div>
+    <div class="metric-card"><span>Type B u_c (no Type A)</span><strong class="mono">@Model.CombinedTypeB.ToString("0.######") @item.Unit</strong></div>
+    <div class="metric-card"><span>Expanded U (Type B only)</span><strong class="mono">@((item.CoverageFactor * Model.CombinedTypeB).ToString("0.######")) @item.Unit</strong></div>
+</div>
+
+<div class="surface">
+    <p class="muted">@item.Notes</p>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Contributor</th>
+                <th>Value</th>
+                <th>Distribution</th>
+                <th>c_i</th>
+                <th>u_i</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var contributor in item.Contributors ?? new RaceTech.Models.UncertaintyContributor[0])
+        {
+            var ui = contributor.Sensitivity * contributor.Value / RaceTech.Services.GumUncertaintyMath.Divisor(contributor.Distribution);
+            var label = RaceTech.Models.UncertaintyDistributions.All.FirstOrDefault(d => d.Id == contributor.Distribution).Label ?? contributor.Distribution;
+            <tr>
+                <td>@contributor.Name</td>
+                <td class="mono">@contributor.Value</td>
+                <td>@label</td>
+                <td class="mono">@contributor.Sensitivity</td>
+                <td class="mono">@ui.ToString("0.######")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

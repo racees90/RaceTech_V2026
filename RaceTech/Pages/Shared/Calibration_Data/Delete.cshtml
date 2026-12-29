@@ -1,0 +1,14 @@
+@page
+@model RaceTech.Pages.Shared.Calibration_Data.DeleteModel
+@{
+    ViewData["Title"] = "Delete Calibration";
+}
+
+<div class="surface form-surface">
+    <h1>Delete calibration #@Model.Calibration.ID?</h1>
+    <form method="post">
+        <input type="hidden" asp-for="Calibration.ID" />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+    </form>
+</div>

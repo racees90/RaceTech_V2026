@@ -12,14 +12,17 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
     public class DetailsModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DetailsModel(RaceTech.Data.ApplicationDbContext context)
+        public DetailsModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         public Micrometer_Calibration Micrometer_Calibration { get; set; }
         public CalibrationPointStats[] PointStats { get; set; }
+        public bool CanWrite { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int? id)
         {
@@ -39,6 +42,13 @@ namespace RaceTech.Pages.Shared.Micrometer_Calibration_Data
                 return NotFound();
             }
 
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewMicrometerCalibration(Micrometer_Calibration, access))
+            {
+                return Forbid();
+            }
+
+            CanWrite = access.CanWrite;
             PointStats = CalibrationMath.ComputeAll(Micrometer_Calibration);
             return Page();
         }

@@ -4,17 +4,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Customer_Data
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Technician")]
     public class DeleteModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DeleteModel(RaceTech.Data.ApplicationDbContext context)
+        public DeleteModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         [BindProperty]
@@ -33,6 +36,13 @@ namespace RaceTech.Pages.Shared.Customer_Data
             {
                 return NotFound();
             }
+
+            var access = await _access.GetAsync(User);
+            if (!_access.CanViewCustomer(Customer, access))
+            {
+                return Forbid();
+            }
+
             return Page();
         }
 
@@ -47,6 +57,12 @@ namespace RaceTech.Pages.Shared.Customer_Data
 
             if (Customer != null)
             {
+                var access = await _access.GetAsync(User);
+                if (!_access.CanViewCustomer(Customer, access))
+                {
+                    return Forbid();
+                }
+
                 _context.Customer.Remove(Customer);
                 await _context.SaveChangesAsync();
             }

@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-racetech}
       POSTGRES_USER: ${POSTGRES_USER:-racetech}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-racetech}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - racetech-pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,19 +16,33 @@ services:
       start_period: 10s
 
   app:
-    build: .
+    build:
+      context: .
+      network: host
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "${APP_PORT:-8085}:8080"
+      - "${APP_PORT:-8088}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       PORT: 8080
       DatabaseProvider: PostgreSQL
-      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-racetech};Username=${POSTGRES_USER:-racetech};Password=${POSTGRES_PASSWORD:-racetech}
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-racetech};Username=${POSTGRES_USER:-racetech};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       DataProtection__KeysPath: /app/keys
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      AuthMessageSenderOptions__SendGridUser: ${SENDGRID_USER:-}
+      AuthMessageSenderOptions__SendGridKey: ${SENDGRID_KEY:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-}
+      Smtp__FromName: ${SMTP_FROM_NAME:-RaceTech}
+      Smtp__TlsMode: ${SMTP_TLS_MODE:-StartTls}
+      PasswordReset__PublicBaseUrl: ${PUBLIC_BASE_URL:-}
     volumes:
       - racetech-keys:/app/keys
     healthcheck:

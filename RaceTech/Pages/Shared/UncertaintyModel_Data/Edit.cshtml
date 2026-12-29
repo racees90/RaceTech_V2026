@@ -1,0 +1,57 @@
+@page
+@model RaceTech.Pages.Shared.UncertaintyModel_Data.EditModel
+@{
+    ViewData["Title"] = "Edit Uncertainty Model";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">GUM budget</p>
+        <h1>Edit Uncertainty Model</h1>
+        <p class="lede">Historical certificates keep the snapshot taken when the calibration was saved.</p>
+    </div>
+</div>
+
+<div class="surface form-surface">
+    <form method="post">
+        <input type="hidden" asp-for="UncertaintyModel.UncertaintyModelID" />
+        <input type="hidden" asp-for="UncertaintyModel.ConcurrencyStamp" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label asp-for="UncertaintyModel.Name"></label>
+                <input asp-for="UncertaintyModel.Name" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="UncertaintyModel.DimensionID"></label>
+                <select asp-for="UncertaintyModel.DimensionID" class="form-control" asp-items="Model.DimensionList"></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="UncertaintyModel.Unit"></label>
+                <input asp-for="UncertaintyModel.Unit" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label asp-for="UncertaintyModel.CoverageFactor"></label>
+                <input asp-for="UncertaintyModel.CoverageFactor" class="form-control mono" />
+            </div>
+            <div class="form-group">
+                <label asp-for="UncertaintyModel.IncludeTypeA"></label>
+                <input asp-for="UncertaintyModel.IncludeTypeA" />
+            </div>
+            <div class="form-group">
+                <label asp-for="UncertaintyModel.IsActive"></label>
+                <input asp-for="UncertaintyModel.IsActive" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label asp-for="UncertaintyModel.Notes"></label>
+            <textarea asp-for="UncertaintyModel.Notes" class="form-control" rows="3"></textarea>
+        </div>
+        <h2>Type B contributors</h2>
+        <partial name="_ContributorFields" model="Model.Contributors" />
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-page="./Details" asp-route-id="@Model.UncertaintyModel.UncertaintyModelID" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>

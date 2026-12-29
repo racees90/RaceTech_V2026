@@ -1,0 +1,59 @@
+@page
+@model RaceTech.Pages.Shared.Dimension_Data.DetailsModel
+@{
+    ViewData["Title"] = Model.Dimension.Name;
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Dimension</p>
+        <h1><span class="swatch" style="background:@Model.Dimension.ColorAccent"></span> @Model.Dimension.Icon @Model.Dimension.Name</h1>
+        <p class="lede">@Model.Dimension.Description</p>
+    </div>
+    <div class="page-actions">
+        @if (!User.IsInRole("Customer"))
+        {
+            <a class="btn btn-primary" asp-page="/Shared/Instrument_Data/Create" asp-route-dimensionId="@Model.Dimension.DimensionID">Add Instrument</a>
+        }
+        @if (Model.CanManageCatalog)
+        {
+            <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create" asp-route-dimensionId="@Model.Dimension.DimensionID">Add Tool Type</a>
+            <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Dimension.DimensionID">Edit</a>
+        }
+    </div>
+</div>
+
+<div class="metric-grid compact">
+    <div class="metric-card"><span>Units</span><strong class="mono">@Model.Dimension.Units</strong></div>
+    <div class="metric-card"><span>Default unit</span><strong class="mono">@Model.Dimension.DefaultUnit</strong></div>
+    <div class="metric-card"><span>Default tolerance</span><strong class="mono">±@Model.Dimension.DefaultTolerance</strong></div>
+    <div class="metric-card"><span>Status</span><strong>@(Model.Dimension.IsActive ? "Active" : "Archived")</strong></div>
+</div>
+
+<div class="split-grid">
+    <section class="surface">
+        <h2>Tool types</h2>
+        <ul class="plain-list">
+            @foreach (var type in Model.Dimension.InstrumentTypes ?? new RaceTech.Models.InstrumentType[0])
+            {
+                <li>
+                    <strong>@type.Name</strong>
+                    <span class="muted">@type.Description</span>
+                </li>
+            }
+        </ul>
+    </section>
+    <section class="surface">
+        <h2>Instruments</h2>
+        <ul class="plain-list">
+            @foreach (var instrument in Model.Dimension.Instruments ?? new RaceTech.Models.Instrument[0])
+            {
+                <li>
+                    <a asp-page="/Shared/Instrument_Data/Details" asp-route-id="@instrument.InstrumentID">@instrument.InstrumentID</a>
+                    <span class="muted">@instrument.Serial · @instrument.Unit</span>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+<p class="audit-meta">Created by @(Model.Dimension.CreatedBy ?? "—") · Updated by @(Model.Dimension.UpdatedBy ?? "—")</p>

@@ -1,0 +1,37 @@
+@model IList<RaceTech.Models.UncertaintyContributorInput>
+<table class="table" id="contributor-table">
+    <thead>
+        <tr>
+            <th>Contributor</th>
+            <th>Value</th>
+            <th>Distribution</th>
+            <th>Sensitivity c_i</th>
+        </tr>
+    </thead>
+    <tbody>
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        <tr>
+            <td><input name="Contributors[@i].Name" value="@Model[i].Name" class="form-control" /></td>
+            <td><input name="Contributors[@i].Value" value="@Model[i].Value" class="form-control mono" /></td>
+            <td>
+                <select name="Contributors[@i].Distribution" class="form-control">
+                    @foreach (var option in RaceTech.Models.UncertaintyDistributions.All)
+                    {
+                        if (string.Equals(Model[i].Distribution, option.Id, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <option value="@option.Id" selected>@option.Label</option>
+                        }
+                        else
+                        {
+                            <option value="@option.Id">@option.Label</option>
+                        }
+                    }
+                </select>
+            </td>
+            <td><input name="Contributors[@i].Sensitivity" value="@(Model[i].Sensitivity == 0 ? 1.0 : Model[i].Sensitivity)" class="form-control mono" /></td>
+        </tr>
+    }
+    </tbody>
+</table>
+<p class="muted">Type B standard uncertainty is <span class="mono">c_i × value / divisor</span>. Combined <span class="mono">u_c = √(u_A² + Σ u_i²)</span>, expanded <span class="mono">U = k · u_c</span>.</p>

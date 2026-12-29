@@ -1,0 +1,88 @@
+@page
+@model RaceTech.Pages.Shared.Calibration_Data.IndexModel
+@{
+    ViewData["Title"] = "Calibrations";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Lab records</p>
+        <h1>Calibrations</h1>
+        <p class="lede">Multi-point certificates for every instrument and dimension.</p>
+    </div>
+    <div class="page-actions">
+        @if (Model.CanWrite)
+        {
+            <a class="btn btn-primary" asp-page="Create">New Calibration</a>
+        }
+    </div>
+</div>
+
+<div class="toolbar">
+    <input class="form-control search-input" type="search" placeholder="Search calibrations" data-table-search="#calibration-table" />
+    <div class="filter-pills" data-filter-group="#calibration-table" data-filter-attr="dimension">
+        <button type="button" class="pill is-active" data-filter="all">All dimensions</button>
+        @foreach (var dimension in Model.Dimensions)
+        {
+            <button type="button" class="pill" data-filter="@dimension.Name">@dimension.Name</button>
+        }
+    </div>
+    <div class="filter-pills" data-filter-group="#calibration-table" data-filter-attr="result">
+        <button type="button" class="pill is-active" data-filter="all">Pass & Fail</button>
+        <button type="button" class="pill" data-filter="Pass">Pass</button>
+        <button type="button" class="pill" data-filter="Fail">Fail</button>
+    </div>
+    <div class="filter-pills" data-filter-group="#calibration-table" data-filter-attr="customer">
+        <button type="button" class="pill is-active" data-filter="all">All customers</button>
+        @foreach (var customer in Model.Customers)
+        {
+            <button type="button" class="pill" data-filter="@customer.CustomerName">@customer.CustomerName</button>
+        }
+    </div>
+</div>
+
+<div class="surface">
+    <table class="table" id="calibration-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Instrument</th>
+                <th>Dimension</th>
+                <th>Customer</th>
+                <th>Result</th>
+                <th>Technician</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Calibrations)
+        {
+            var customerName = RaceTech.Services.CalibrationSnapshot.CustomerName(item);
+            <tr data-dimension="@(item.SnapshotDimension ?? item.Dimension?.Name ?? "")"
+                data-result="@(item.PassFail ?? "")"
+                data-customer="@customerName"
+                data-search="@item.InstrumentID @customerName @(item.SnapshotDimension ?? item.Dimension?.Name) @item.PassFail @item.CalibrationStandard">
+                <td class="mono">@item.CalDate.ToString("yyyy-MM-dd")</td>
+                <td class="mono">
+                    @item.InstrumentID
+                    @if (item.InstrumentRetired || item.Instrument?.IsDeleted == true)
+                    {
+                        <span class="badge badge-muted">Retired / Deleted Tool</span>
+                    }
+                </td>
+                <td>@(item.SnapshotDimension ?? item.Dimension?.Name ?? "—")</td>
+                <td>@customerName</td>
+                <td><span class="badge @(item.PassFail == "Pass" ? "badge-pass" : "badge-fail")">@item.PassFail</span></td>
+                <td>@(item.Technician ?? item.CreatedBy)</td>
+                <td class="row-actions">
+                    <a asp-page="./Details" asp-route-id="@item.ID">Certificate</a>
+                    @if (Model.CanWrite)
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.ID">Edit</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

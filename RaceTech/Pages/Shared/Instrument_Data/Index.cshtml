@@ -1,0 +1,91 @@
+@page
+@model RaceTech.Pages.Shared.Instrument_Data.IndexModel
+@{
+    ViewData["Title"] = "Instruments";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Lab assets</p>
+        <h1>Instruments</h1>
+        <p class="lede">Calipers, gauges, thermometers, and every other tool in the lab.</p>
+    </div>
+    @if (Model.CanWrite)
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="Create">Add Instrument</a>
+            <a class="btn btn-ghost" asp-page="/Shared/Calibration_Data/Create">New Calibration</a>
+        </div>
+    }
+</div>
+
+<div class="toolbar">
+    <input class="form-control search-input" type="search" placeholder="Search instruments" data-table-search="#instrument-table" />
+    <div class="filter-pills" data-filter-group="#instrument-table" data-filter-attr="dimension">
+        <button type="button" class="pill is-active" data-filter="all">All dimensions</button>
+        @foreach (var dimension in Model.Dimensions)
+        {
+            <button type="button" class="pill" data-filter="@dimension.Name">@dimension.Name</button>
+        }
+    </div>
+    <div class="filter-pills" data-filter-group="#instrument-table" data-filter-attr="due">
+        <button type="button" class="pill is-active" data-filter="all">Any due status</button>
+        <button type="button" class="pill" data-filter="Current">Current</button>
+        <button type="button" class="pill" data-filter="Due Soon">Due Soon</button>
+        <button type="button" class="pill" data-filter="Overdue">Overdue</button>
+    </div>
+    <div class="filter-pills" data-filter-group="#instrument-table" data-filter-attr="customer">
+        <button type="button" class="pill is-active" data-filter="all">All customers</button>
+        @foreach (var customer in Model.Customers)
+        {
+            <button type="button" class="pill" data-filter="@customer.CustomerName">@customer.CustomerName</button>
+        }
+    </div>
+</div>
+
+<div class="surface">
+    <table class="table" id="instrument-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Dimension</th>
+                <th>Customer</th>
+                <th>Serial</th>
+                <th>Range</th>
+                <th>Unit</th>
+                <th>Next due</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Instruments)
+        {
+            var due = Model.DueStatus(item);
+            var customerName = item.Customer?.CustomerName ?? "Unassigned";
+            <tr data-dimension="@(item.Dimension?.Name ?? "")"
+                data-due="@due"
+                data-customer="@customerName"
+                data-search="@item.InstrumentID @item.Serial @item.Manufacturer @item.Model @customerName @(item.InstrumentType?.Name)">
+                <td class="mono"><a asp-page="./Details" asp-route-id="@item.InstrumentID">@item.InstrumentID</a></td>
+                <td>@(item.InstrumentType?.Name ?? "—")</td>
+                <td>@(item.Dimension?.Name ?? "—")</td>
+                <td>@customerName</td>
+                <td class="mono">@item.Serial</td>
+                <td>@item.Range</td>
+                <td class="mono">@item.Unit</td>
+                <td class="mono">@(item.NextDueDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                <td><span class="badge badge-due-@due.Replace(" ", "-").ToLowerInvariant()">@due</span></td>
+                <td class="row-actions">
+                    @if (Model.CanWrite)
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.InstrumentID">Edit</a>
+                        <a asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@item.InstrumentID">Calibrate</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 using RaceTech.Models;
+using RaceTech.Services;
 
 namespace RaceTech.Pages.Shared.Micrometer_Data
 {
@@ -11,13 +13,16 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
     public class DetailsModel : PageModel
     {
         private readonly RaceTech.Data.ApplicationDbContext _context;
+        private readonly LabAccessService _access;
 
-        public DetailsModel(RaceTech.Data.ApplicationDbContext context)
+        public DetailsModel(RaceTech.Data.ApplicationDbContext context, LabAccessService access)
         {
             _context = context;
+            _access = access;
         }
 
         public Micrometer Micrometer { get; set; }
+        public bool CanWrite { get; set; }
 
         public async Task<IActionResult> OnGetAsync(string id)
         {
@@ -32,6 +37,16 @@ namespace RaceTech.Pages.Shared.Micrometer_Data
             {
                 return NotFound();
             }
+
+            var access = await _access.GetAsync(User);
+            var visible = await _access.ScopeMicrometers(_context.Micrometer.AsNoTracking(), access)
+                .AnyAsync(m => m.MicrometerID == Micrometer.MicrometerID);
+            if (!visible)
+            {
+                return Forbid();
+            }
+
+            CanWrite = access.CanWrite;
             return Page();
         }
     }

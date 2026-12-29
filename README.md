@@ -1,6 +1,6 @@
 # RaceTech
 
-ASP.NET Core 8 Razor Pages app for customer, micrometer, and calibration records.
+ASP.NET Core 8 Razor Pages metrology lab for customers, dimensions, multi-tool instruments, and calibration certificates. Existing micrometer workflows remain available alongside the expanded catalog.
 
 Local development defaults to **SQLite**. The Linux lab server deployment uses **Docker Compose + PostgreSQL 16**, shared lab data, per-user sign-in, and browser offline queueing when Wi-Fi drops.
 
@@ -27,7 +27,7 @@ Use this on `racevm` or any Linux workstation:
 ```bash
 git clone https://github.com/racees90/RaceTech_V2026.git
 cd RaceTech_V2026
-git checkout cursor/linux-server-offline-sync-c1bb
+git checkout cursor/metrology-lab-dashboard-fb18
 
 dotnet restore RaceTech.sln
 dotnet build RaceTech.sln
@@ -35,7 +35,7 @@ dotnet test RaceTech.sln
 dotnet run --project RaceTech/RaceTech.csproj
 ```
 
-Open [http://localhost:5000](http://localhost:5000). Register an account, then open Customers, Micrometers, and Micrometer Calibrations.
+Open [http://localhost:5000](http://localhost:5000). Register an account, then use the Lab Dashboard, Dimensions, Instruments, Calibrations, Customers, and the original Micrometer pages.
 
 On first start the app creates `RaceTech/RaceTech.db` and initializes the schema. Data Protection keys are stored in `RaceTech/keys`.
 
@@ -61,14 +61,16 @@ cp .env.example .env
 nano .env   # set POSTGRES_PASSWORD to a strong unique value
 docker compose up -d --build
 docker compose ps
-curl -i http://127.0.0.1:8085/health
+curl -i http://127.0.0.1:8088/health
 ```
 
-The app container listens on port `8080` internally and is published on host port `8085` by default (`${APP_PORT:-8085}:8080`) so it does not collide with another service on `8080`. Other machines on the lab Wi-Fi can open `http://<server-lan-ip>:8085`. Change the published port with one line in `.env`:
+The app container listens on port `8080` internally and is published on host port `8088` by default (`${APP_PORT:-8088}:8080`) so it does not collide with services already using `8080`, `8081`, `8085`, `8090`, or `8100`. Other machines on the lab Wi-Fi can open `http://<server-lan-ip>:8088`. Change the published port with one line in `.env`:
 
 ```bash
-APP_PORT=8085
+APP_PORT=8088
 ```
+
+The full Ubuntu/Linux install, update, backup, and operations steps for `nasrace` are in [`SERVER_DEPLOYMENT_MANUAL.md`](SERVER_DEPLOYMENT_MANUAL.md). The preferred server path is to copy `RaceTech_V2026_Server_Deploy.zip` onto `nasrace` and unpack it, so the server does not need GitHub authentication.
 
 Compose starts:
 
@@ -101,9 +103,22 @@ docker compose up -d --build
 
 ## Offline entry and reconnect sync
 
-When a signed-in user loses Wi-Fi, Create forms for Customer, Micrometer, and Calibration store the entry in the browser's IndexedDB with a `ClientSyncId`. The status pill shows `Offline` or `Pending sync (N)`. When the server is reachable again, queued items sync automatically, or the user can click **Sync now**. Retrying the same `ClientSyncId` does not create a duplicate row.
+When a signed-in user loses Wi-Fi, Create forms for Customer, Micrometer, Calibration, Dimension, Instrument, and Instrument Calibration store the entry in the browser's IndexedDB with a `ClientSyncId`. The status pill shows `Offline` or `Pending sync (N)`. When the server is reachable again, queued items sync automatically, or the user can click **Sync now**. Retrying the same `ClientSyncId` does not create a duplicate row.
 
-Calibrations queued offline still need a customer and micrometer that already exist on the server.
+Calibrations queued offline still need a customer and instrument or micrometer that already exist on the server.
+
+On startup, empty catalogs are seeded with Dimensional, Force, and Temperature dimensions plus common tool types. Existing micrometers are copied into the Instruments catalog so dashboard counts stay complete.
+
+## Roles, Admin users, and password recovery
+
+RaceTech uses three Identity roles: `Admin`, `Technician`, and `Customer`.
+
+- The first account on a fresh database becomes `Admin`. Optional `ADMIN_EMAIL` / `ADMIN_PASSWORD` can also seed that first Admin.
+- After an Admin exists, public registration closes. Admins add users from the **Admin** tab.
+- Technicians see only records they created. Customers are view-only and limited to their linked Customer record.
+- Users of every role can use **Forgot password** on the login page. SMTP is the primary delivery path; SendGrid remains optional. Until email is configured, an Admin can set a temporary password or generate a one-time reset link.
+
+
 
 ## SQL Server
 
@@ -140,13 +155,13 @@ Open [http://localhost:8080](http://localhost:8080).
 
 ```bash
 export DatabaseProvider=PostgreSQL
-export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=racetech;Username=racetech;Password=racetech'
+export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=racetech;Username=racetech;Password=your-strong-password'
 dotnet run --project RaceTech/RaceTech.csproj
 ```
 
-## SendGrid
+## Email and password recovery
 
-Email confirmation uses SendGrid when `AuthMessageSenderOptions:SendGridKey` is set. Store the key in user secrets or environment variables; do not commit it.
+Password recovery uses SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDRESS`, `SMTP_FROM_NAME`, `SMTP_TLS_MODE`). Set `PUBLIC_BASE_URL` when reset links must use an external host. SendGrid remains optional when `AuthMessageSenderOptions:SendGridKey` is set. Store secrets in environment variables; do not commit them.
 
 ```bash
 dotnet user-secrets set "AuthMessageSenderOptions:SendGridKey" "YOUR_SENDGRID_KEY" --project RaceTech/RaceTech.csproj

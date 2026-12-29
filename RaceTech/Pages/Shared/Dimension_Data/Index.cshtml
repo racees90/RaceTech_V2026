@@ -1,0 +1,71 @@
+@page
+@model RaceTech.Pages.Shared.Dimension_Data.IndexModel
+@{
+    ViewData["Title"] = "Dimensions";
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Metrology catalog</p>
+        <h1>Dimensions</h1>
+        <p class="lede">Create, edit, and archive measurement disciplines without code changes.</p>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="Create">Add Dimension</a>
+            <a class="btn btn-ghost" asp-page="/Shared/InstrumentType_Data/Create">Add Tool Type</a>
+        </div>
+    }
+</div>
+
+<div class="toolbar">
+    <input class="form-control search-input" type="search" placeholder="Search dimensions" data-table-search="#dimension-table" />
+    <div class="filter-pills" data-filter-group="#dimension-table">
+        <button type="button" class="pill is-active" data-filter="all">All</button>
+        <button type="button" class="pill" data-filter="active">Active</button>
+        <button type="button" class="pill" data-filter="archived">Archived</button>
+    </div>
+</div>
+
+<div class="surface">
+    <table class="table" id="dimension-table">
+        <thead>
+            <tr>
+                <th>Dimension</th>
+                <th>Units</th>
+                <th>Default unit</th>
+                <th>Tolerance</th>
+                <th>Tool types</th>
+                <th>Instruments</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in Model.Dimensions)
+        {
+            <tr data-status="@(item.IsActive ? "active" : "archived")" data-search="@item.Name @item.Units @item.Description">
+                <td>
+                    <span class="swatch" style="background:@item.ColorAccent"></span>
+                    <strong>@item.Icon @item.Name</strong>
+                    <div class="muted">@item.Description</div>
+                </td>
+                <td class="mono">@item.Units</td>
+                <td class="mono">@item.DefaultUnit</td>
+                <td class="mono">±@item.DefaultTolerance</td>
+                <td>@(item.InstrumentTypes?.Count ?? 0)</td>
+                <td>@(item.Instruments?.Count ?? 0)</td>
+                <td><span class="badge @(item.IsActive ? "badge-pass" : "badge-muted")">@(item.IsActive ? "Active" : "Archived")</span></td>
+                <td class="row-actions">
+                    <a asp-page="./Details" asp-route-id="@item.DimensionID">Details</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-page="./Edit" asp-route-id="@item.DimensionID">Edit</a>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

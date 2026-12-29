@@ -1,0 +1,53 @@
+@page
+@model RaceTech.Pages.Shared.Instrument_Data.DetailsModel
+@{
+    ViewData["Title"] = Model.Instrument.InstrumentID;
+}
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">@(Model.Instrument.Dimension?.Name) · @(Model.Instrument.InstrumentType?.Name)</p>
+        <h1>@Model.Instrument.InstrumentID</h1>
+        <p class="lede">@Model.Instrument.Manufacturer @Model.Instrument.Model · SN @Model.Instrument.Serial</p>
+        @if (Model.Instrument.IsDeleted)
+        {
+            <span class="badge badge-muted">Retired / Deleted Tool</span>
+        }
+    </div>
+    @if (Model.CanWrite && !Model.Instrument.IsDeleted)
+    {
+        <div class="page-actions">
+            <a class="btn btn-primary" asp-page="/Shared/Calibration_Data/Create" asp-route-instrumentId="@Model.Instrument.InstrumentID">New Calibration</a>
+            <a class="btn btn-ghost" asp-page="./Edit" asp-route-id="@Model.Instrument.InstrumentID">Edit</a>
+            <a class="btn btn-ghost" asp-page="./Delete" asp-route-id="@Model.Instrument.InstrumentID">Delete</a>
+        </div>
+    }
+</div>
+
+<div class="metric-grid compact">
+    <div class="metric-card"><span>Customer</span><strong>@(Model.Instrument.Customer?.CustomerName ?? "Unassigned")</strong></div>
+    <div class="metric-card"><span>Range</span><strong class="mono">@Model.Instrument.Range @Model.Instrument.Unit</strong></div>
+    <div class="metric-card"><span>Resolution</span><strong class="mono">@Model.Instrument.Resolution</strong></div>
+    <div class="metric-card"><span>Due status</span><strong>@Model.DueStatus</strong></div>
+</div>
+
+<section class="surface">
+    <h2>Calibration history</h2>
+    <table class="table">
+        <thead>
+            <tr><th>Date</th><th>Result</th><th>Technician</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var cal in (Model.Instrument.Calibrations ?? new RaceTech.Models.InstrumentCalibration[0]).OrderByDescending(c => c.CalDate))
+        {
+            <tr>
+                <td class="mono">@cal.CalDate.ToString("yyyy-MM-dd")</td>
+                <td><span class="badge @(cal.PassFail == "Pass" ? "badge-pass" : "badge-fail")">@cal.PassFail</span></td>
+                <td>@(cal.Technician ?? cal.CreatedBy)</td>
+                <td><a asp-page="/Shared/Calibration_Data/Details" asp-route-id="@cal.ID">Certificate</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</section>
+<p class="audit-meta">Created by @(Model.Instrument.CreatedBy ?? "—") · Updated by @(Model.Instrument.UpdatedBy ?? "—")</p>
